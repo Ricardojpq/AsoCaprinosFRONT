@@ -1,45 +1,41 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateFn, Router, UrlTree } from '@angular/router';
+import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { PermissionsService } from '@core/services/permissions.service';
+import { JwtAuthService } from '@core/services/jwt-auth.service';
 
 /**
- * Guard que verifica si el usuario tiene permiso para ver un módulo específico.
- * Uso en rutas:
- * {
- *   path: 'Animals',
- *   canActivate: [modulePermissionGuard('Animals')],
- *   loadComponent: () => ...
- * }
+ * Evalúa el permiso de un módulo cuando el perfil del usuario ya está cargado.
+ * Tras un F5 los permisos llegan con /auth/me; sin esperar, el guard vería
+ * permisos vacíos y mandaría al Dashboard.
  */
-export function modulePermissionGuard(moduleVista: string): CanActivateFn {
-  return () => {
-    const permissionsService = inject(PermissionsService);
-    const router = inject(Router);
-
-    if (permissionsService.canView(moduleVista)) {
-      return true;
-    }
-
-    // Redirigir a página de acceso denegado o dashboard
-    router.navigate(['/Dashboard']);
-    return false;
-  };
-}
-
-/**
- * Guard genérico que extrae el módulo de la ruta actual
- */
-export const dynamicModulePermissionGuard: CanActivateFn = (route) => {
+function verificarPermiso(moduleVista: string): Observable<boolean | UrlTree> {
   const permissionsService = inject(PermissionsService);
+  const jwtAuthService = inject(JwtAuthService);
   const router = inject(Router);
 
-  // Obtener la vista del módulo desde los datos de la ruta o la URL
+  return jwtAuthService.ensureUserLoaded().pipe(
+    map((user) => {
+      if (!user) {
+        return router.createUrlTree(['/Auth/Login']);
+      }
+
+      if (!moduleVista || permissionsService.canView(moduleVista)) {
+        return true;
+      }
+
+      return router.createUrlTree(['/Dashboard']);
+    })
+  );
+}
+
+export function modulePermissionGuard(moduleVista: string): CanActivateFn {
+  return () => verificarPermiso(moduleVista);
+}
+
+export const dynamicModulePermissionGuard: CanActivateFn = (route) => {
   const moduleVista = route.data?.['moduleVista'] || route.routeConfig?.path || '';
 
-  if (!moduleVista || permissionsService.canView(moduleVista)) {
-    return true;
-  }
-
-  router.navigate(['/Dashboard']);
-  return false;
+  return verificarPermiso(moduleVista);
 };

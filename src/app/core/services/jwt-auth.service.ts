@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, throwError } from 'rxjs';
-import { map, catchError, tap } from 'rxjs/operators';
+import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
+import { map, catchError, tap, finalize, shareReplay } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { Router } from '@angular/router';
 
@@ -59,6 +59,9 @@ export class JwtAuthService {
   private isAuthenticatedSubject = new BehaviorSubject<boolean>(false);
   public isAuthenticated$ = this.isAuthenticatedSubject.asObservable();
 
+  // Carga de /auth/me en curso, compartida para no repetir la petición
+  private perfilEnCurso$?: Observable<User | null>;
+
   constructor(
     private http: HttpClient,
     private router: Router
@@ -82,16 +85,39 @@ export class JwtAuthService {
    * Cargar perfil del usuario - Método público para llamar cuando sea necesario
    */
   loadUserProfileIfNeeded(): void {
-    const expiresAt = this.getStoredExpiration();
-    if (expiresAt && Date.now() < expiresAt && !this.currentUserSubject.value) {
-      this.loadUserProfile().subscribe({
-        error: (error: any) => {
+    this.ensureUserLoaded().subscribe();
+  }
+
+  /**
+   * Usuario actual. Si hay sesión pero el perfil aún no se cargó (por ejemplo,
+   * tras recargar la página con F5), lo pide a /auth/me una sola vez y lo
+   * comparte con quien lo esté esperando. Emite null si no hay sesión o si la
+   * carga falla (en ese caso limpia la sesión local).
+   */
+  ensureUserLoaded(): Observable<User | null> {
+    const actual = this.currentUserSubject.value;
+    if (actual) {
+      return of(actual);
+    }
+
+    if (!this.isAuthenticated()) {
+      return of(null);
+    }
+
+    if (!this.perfilEnCurso$) {
+      this.perfilEnCurso$ = this.loadUserProfile().pipe(
+        catchError((error: any) => {
           console.error('❌ Error al cargar perfil:', error);
           // Si falla, limpiar la sesión
           this.clearLocalAuth();
-        }
-      });
+          return of(null);
+        }),
+        finalize(() => (this.perfilEnCurso$ = undefined)),
+        shareReplay(1)
+      );
     }
+
+    return this.perfilEnCurso$;
   }
 
   /**

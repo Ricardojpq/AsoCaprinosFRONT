@@ -1,4 +1,4 @@
-import { Injectable, inject, signal, computed, effect } from '@angular/core';
+import { Injectable, inject, signal, computed } from '@angular/core';
 import { AuthService } from '@features/auth/services/auth.service';
 
 export interface ModuloPermiso {
@@ -6,6 +6,7 @@ export interface ModuloPermiso {
   modulo: string;
   vista: string;
   puede_ver: boolean;
+  puede_consultar: boolean;
   puede_crear: boolean;
   puede_editar: boolean;
   puede_eliminar: boolean;
@@ -17,25 +18,28 @@ export interface ModuloPermiso {
 export class PermissionsService {
   private authService = inject(AuthService);
   
-  private permisosMap = signal<Map<string, ModuloPermiso>>(new Map());
   private readonly vistaAliases: ReadonlyArray<[string, string]> = [
     ['reproduction', 'reproduccion'],
     ['corrals', 'corrales'],
   ];
-  
+
+  // Contador para forzar el recálculo desde reloadPermisos()
+  private recargaPermisos = signal(0);
+
+  // computed y no effect: se recalcula en el momento en que se lee, así los
+  // guards ven los permisos del usuario recién cargado (por ejemplo tras un F5)
+  // sin esperar a que corra un effect.
+  private permisosMap = computed(() => {
+    this.recargaPermisos();
+    return this.buildPermisosMap();
+  });
+
   readonly isSuperAdmin = computed(() => {
     const user = this.authService.user();
     return user?.perfil_id === 1 || user?.id_perfil_usuario === 1 || user?.is_super_admin === true;
   });
 
-  constructor() {
-    // Cargar permisos cuando el usuario cambie usando effect
-    effect(() => {
-      this.loadPermisosFromUser();
-    });
-  }
-
-  private loadPermisosFromUser(): void {
+  private buildPermisosMap(): Map<string, ModuloPermiso> {
     const user = this.authService.user();
     const map = new Map<string, ModuloPermiso>();
 
@@ -50,6 +54,7 @@ export class PermissionsService {
           modulo: pm.modulo.modulo,
           vista: pm.modulo.vista,
           puede_ver: pm.puede_ver,
+          puede_consultar: pm.puede_consultar ?? false,
           puede_crear: pm.puede_crear,
           puede_editar: pm.puede_editar,
           puede_eliminar: pm.puede_eliminar
@@ -61,7 +66,7 @@ export class PermissionsService {
       }
     }
 
-    this.permisosMap.set(map);
+    return map;
   }
 
   private normalizeVista(vista: string): string {
@@ -108,7 +113,7 @@ export class PermissionsService {
    * Recarga los permisos del usuario actual
    */
   reloadPermisos(): void {
-    this.loadPermisosFromUser();
+    this.recargaPermisos.update((n) => n + 1);
   }
 
   /**
@@ -119,6 +124,17 @@ export class PermissionsService {
     if (this.isSuperAdmin()) return true;
     const permiso = this.findPermission(vista);
     return permiso?.puede_ver ?? false;
+  }
+
+  /**
+   * Verifica si el usuario puede consultar/leer los datos de un módulo por API,
+   * aunque la página esté oculta del menú (puede_ver = false).
+   * Equivale al acceso de solo lectura: puede_ver O puede_consultar.
+   */
+  canConsult(vista: string): boolean {
+    if (this.isSuperAdmin()) return true;
+    const permiso = this.findPermission(vista);
+    return (permiso?.puede_ver ?? false) || (permiso?.puede_consultar ?? false);
   }
 
   /**
@@ -158,6 +174,7 @@ export class PermissionsService {
         modulo: vista,
         vista: vista,
         puede_ver: true,
+        puede_consultar: true,
         puede_crear: true,
         puede_editar: true,
         puede_eliminar: true

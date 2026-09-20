@@ -1,6 +1,7 @@
 export interface PerfilModuloUser {
   id_modulo: number;
   puede_ver: boolean;
+  puede_consultar: boolean;
   puede_crear: boolean;
   puede_editar: boolean;
   puede_eliminar: boolean;
