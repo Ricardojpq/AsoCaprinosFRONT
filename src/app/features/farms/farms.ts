@@ -201,8 +201,10 @@ export class Farms implements OnInit, OnDestroy {
       nomb_finca: ['', [Validators.required, Validators.maxLength(50)]],
       fec_inicio: [new Date(), [Validators.required]],
       fec_actualizacion: [new Date(), [Validators.required]],
-      imagen: ['', [Validators.required, Validators.maxLength(255)]],
       estatus_finca: ['A', [Validators.required, Validators.maxLength(1)]],
+
+      // Opcional: al registrar una finca casi nunca se tiene todavía la foto
+      imagen: ['', [Validators.maxLength(255)]],
 
       // Campos opcionales de ubicación
       cod_municipio: [null],
