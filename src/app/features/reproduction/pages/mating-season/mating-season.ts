@@ -9,7 +9,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ReproductionService } from '../../services/reproduction.service';
 import { TemporadaMonta, CreateBreedingSeasonRequest } from '../../models';
-import { formatDateLocal } from '@core/utils/date-utils';
+import { formatDateLocal, parseDateLocal } from '@core/utils/date-utils';
 
 // PrimeNG imports
 import { TableModule } from 'primeng/table';
@@ -719,7 +719,7 @@ export class MatingSeason implements OnInit {
 
   calculateAge(fechaNacimiento: string): string {
     if (!fechaNacimiento) return 'N/A';
-    const nacimiento = new Date(fechaNacimiento);
+    const nacimiento = parseDateLocal(fechaNacimiento);
     const hoy = new Date();
     const diffTime = Math.abs(hoy.getTime() - nacimiento.getTime());
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));

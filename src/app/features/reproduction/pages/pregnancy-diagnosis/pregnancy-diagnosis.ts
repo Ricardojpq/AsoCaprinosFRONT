@@ -375,7 +375,7 @@ export class DiagnosticoPrenezComponent implements OnInit {
 
   getEdadAnimal(fechaNacimiento: string | Date | undefined): string {
     if (!fechaNacimiento) return 'N/A';
-    const nacimiento = new Date(fechaNacimiento);
+    const nacimiento = typeof fechaNacimiento === 'string' ? this.parseDateLocal(fechaNacimiento) : fechaNacimiento;
     const hoy = new Date();
     const meses = Math.floor((hoy.getTime() - nacimiento.getTime()) / (1000 * 60 * 60 * 24 * 30));
     if (meses < 12) {

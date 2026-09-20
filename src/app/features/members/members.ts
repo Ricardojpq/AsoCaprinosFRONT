@@ -1,5 +1,6 @@
 import { Component, OnInit, ViewChild, OnDestroy, inject } from '@angular/core';
 import { FarmContextService } from '@core/services/farm-context.service';
+import { parseDateLocal } from '@core/utils/date-utils';
 import { firstValueFrom, BehaviorSubject, Subject } from 'rxjs';
 import {
   takeUntil,
@@ -305,12 +306,11 @@ export class Members implements OnInit, OnDestroy {
   }
 
   editMember(member: MemberDto) {
-    console.log('Editing member:', member);
     this.currentMember = member;
     
     // Convertir fechas de string a Date para PrimeNG DatePicker
-    const fecIngreso = member.fec_ingreso ? new Date(member.fec_ingreso) : null;
-    const fecNacim = member.persona?.fnac_persona ? new Date(member.persona.fnac_persona) : null;
+    const fecIngreso = member.fec_ingreso ? parseDateLocal(member.fec_ingreso) : null;
+    const fecNacim = member.persona?.fnac_persona ? parseDateLocal(member.persona.fnac_persona) : null;
     
     this.memberForm.patchValue({
       ced_socio: member.ced_socio,
@@ -449,7 +449,6 @@ export class Members implements OnInit, OnDestroy {
         return;
       }
 
-      console.log(updateData);
       
 
       this.membersService

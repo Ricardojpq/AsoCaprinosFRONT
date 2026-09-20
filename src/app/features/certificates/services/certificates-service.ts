@@ -10,6 +10,7 @@ import {
   CreateCertificateDto,
 } from '../models/certificate.dto';
 import { LaravelApiResponse, LaravelSingleItemResponse, LaravelPaginationResponse } from '../../../core/models/DTOs';
+import { parseDateLocal } from '@core/utils/date-utils';
 
 @Injectable({
   providedIn: 'root',
@@ -227,7 +228,7 @@ export class CertificatesService {
     if (!certificate.fecha_emision?.trim()) {
       errors.push('La fecha de emisión es requerida');
     } else {
-      const fechaEmision = new Date(certificate.fecha_emision);
+      const fechaEmision = parseDateLocal(certificate.fecha_emision);
       const hoy = new Date();
       if (fechaEmision > hoy) {
         errors.push('La fecha de emisión no puede ser futura');
