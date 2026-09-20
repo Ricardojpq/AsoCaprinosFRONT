@@ -42,3 +42,8 @@ testem.log
 Thumbs.db
 .vscode
 DTOsForAngular
+.agents
+
+# Documentación y notas de trabajo propias (no se versionan)
+CLAUDE.md
+skills-lock.json
