@@ -19,6 +19,7 @@ export interface PerfilModulo {
   id_perfil: number;
   id_modulo: number;
   puede_ver: boolean;
+  puede_consultar: boolean;
   puede_crear: boolean;
   puede_editar: boolean;
   puede_eliminar: boolean;
@@ -44,6 +45,7 @@ export interface PerfilPaginationResponse {
 export interface ModuloPermiso {
   id_modulo: number;
   puede_ver: boolean;
+  puede_consultar: boolean;
   puede_crear: boolean;
   puede_editar: boolean;
   puede_eliminar: boolean;

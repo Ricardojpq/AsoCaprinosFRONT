@@ -319,6 +319,7 @@ export class Profiles implements OnInit {
         nombre: modulo.modulo,
         nivel: nivel,
         puede_ver: permisoExistente?.puede_ver ?? false,
+        puede_consultar: permisoExistente?.puede_consultar ?? false,
         puede_crear: permisoExistente?.puede_crear ?? false,
         puede_editar: permisoExistente?.puede_editar ?? false,
         puede_eliminar: permisoExistente?.puede_eliminar ?? false,
@@ -494,54 +495,26 @@ export class Profiles implements OnInit {
   }
 
   /**
-   * Al activar "ver" en un módulo, activa también los módulos de los que depende
+   * Al activar "ver" en un módulo, otorga acceso de SOLO CONSULTA (lectura por API)
+   * a los módulos de los que depende, sin hacerlos visibles en el menú.
    */
   private activateDependencies(vista: string): void {
     if (!vista) return;
-    
+
     const dependencias = this.moduloDependencies[vista];
     if (!dependencias) return;
-    
+
     const permisos = this.permisosUI();
-    const modulos = this.modulosFlat();
-    
+
     dependencias.forEach(depVista => {
       const permiso = permisos.find(p => p.modulo?.vista === depVista);
-      if (permiso && !permiso.puede_ver) {
-        permiso.puede_ver = true;
-        
-        // También activar el padre si existe
-        const modulo = modulos.find(m => m.id === permiso.id_modulo);
-        if (modulo?.padre_id) {
-          const parentPermiso = permisos.find(p => p.id_modulo === modulo.padre_id);
-          if (parentPermiso && !parentPermiso.puede_ver) {
-            parentPermiso.puede_ver = true;
-            // Recursivamente activar padres
-            this.activateParentModules(modulo.padre_id);
-          }
-        }
-        
-        // Recursivamente activar dependencias de la dependencia
+      // Si no es visible ni consultable, habilitar solo consulta (oculto del menú)
+      if (permiso && !permiso.puede_ver && !permiso.puede_consultar) {
+        permiso.puede_consultar = true;
+        // Recursivamente otorgar consulta a las dependencias de la dependencia
         this.activateDependencies(depVista);
       }
     });
-  }
-
-  /**
-   * Activa el permiso "ver" en todos los módulos padre
-   */
-  private activateParentModules(moduleId: number): void {
-    const permisos = this.permisosUI();
-    const modulos = this.modulosFlat();
-    
-    const modulo = modulos.find(m => m.id === moduleId);
-    if (modulo?.padre_id) {
-      const parentPermiso = permisos.find(p => p.id_modulo === modulo.padre_id);
-      if (parentPermiso && !parentPermiso.puede_ver) {
-        parentPermiso.puede_ver = true;
-        this.activateParentModules(modulo.padre_id);
-      }
-    }
   }
 
   savePermisos(): void {
@@ -553,6 +526,7 @@ export class Profiles implements OnInit {
     const modulos: ModuloPermiso[] = this.permisosUI().map(p => ({
       id_modulo: p.id_modulo,
       puede_ver: p.puede_ver,
+      puede_consultar: p.puede_consultar,
       puede_crear: p.puede_crear,
       puede_editar: p.puede_editar,
       puede_eliminar: p.puede_eliminar,
@@ -580,12 +554,12 @@ export class Profiles implements OnInit {
     });
   }
 
-  getPerfilTag(perfil: Perfil): { severity: string; label: string } {
+  getPerfilTag(perfil: Perfil): { severity: 'success' | 'secondary' | 'info' | 'warn' | 'danger' | 'contrast' | undefined | null; label: string } {
     switch (perfil.id_perfil) {
       case 1:
         return { severity: 'danger', label: 'SuperAdmin' };
       case 2:
-        return { severity: 'warning', label: 'Admin' };
+        return { severity: 'warn', label: 'Admin' };
       case 3:
         return { severity: 'info', label: 'Usuario' };
       default:

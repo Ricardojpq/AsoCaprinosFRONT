@@ -167,54 +167,65 @@
           
           <ng-template pTemplate="header">
             <tr>
-              <th style="width: 45%">Módulo/Página</th>
-              <th style="width: 13.75%" class="text-center">Ver</th>
-              <th style="width: 13.75%" class="text-center">Crear</th>
-              <th style="width: 13.75%" class="text-center">Editar</th>
-              <th style="width: 13.75%" class="text-center">Eliminar</th>
+              <th style="width: 40%">Módulo/Página</th>
+              <th style="width: 12%" class="text-center">Ver
+                <i class="pi pi-info-circle text-xs" pTooltip="Muestra la página en el menú"></i>
+              </th>
+              <th style="width: 12%" class="text-center">Consultar
+                <i class="pi pi-info-circle text-xs" pTooltip="Permite leer los datos por API aunque la página esté oculta del menú"></i>
+              </th>
+              <th style="width: 12%" class="text-center">Crear</th>
+              <th style="width: 12%" class="text-center">Editar</th>
+              <th style="width: 12%" class="text-center">Eliminar</th>
             </tr>
           </ng-template>
-          
+
           <ng-template pTemplate="body" let-rowNode let-rowData="rowData">
             <tr [ttRow]="rowNode">
-              <td style="width: 45%">
+              <td style="width: 40%">
                 <p-treeTableToggler [rowNode]="rowNode"></p-treeTableToggler>
                 <span class="ml-2">{{ rowData.nombre }}</span>
               </td>
-              <td style="width: 13.75%" class="text-center">
-                <p-checkbox 
-                  [(ngModel)]="rowData.puede_ver" 
+              <td style="width: 12%" class="text-center">
+                <p-checkbox
+                  [(ngModel)]="rowData.puede_ver"
                   [binary]="true"
                   (onChange)="onPuedeVerChange(rowData)">
                 </p-checkbox>
               </td>
-              <td style="width: 13.75%" class="text-center">
-                <p-checkbox 
-                  [(ngModel)]="rowData.puede_crear" 
+              <td style="width: 12%" class="text-center">
+                <p-checkbox
+                  [(ngModel)]="rowData.puede_consultar"
+                  [binary]="true">
+                </p-checkbox>
+              </td>
+              <td style="width: 12%" class="text-center">
+                <p-checkbox
+                  [(ngModel)]="rowData.puede_crear"
                   [binary]="true"
                   [disabled]="!rowData.puede_ver">
                 </p-checkbox>
               </td>
-              <td style="width: 13.75%" class="text-center">
-                <p-checkbox 
-                  [(ngModel)]="rowData.puede_editar" 
+              <td style="width: 12%" class="text-center">
+                <p-checkbox
+                  [(ngModel)]="rowData.puede_editar"
                   [binary]="true"
                   [disabled]="!rowData.puede_ver">
                 </p-checkbox>
               </td>
-              <td style="width: 13.75%" class="text-center">
-                <p-checkbox 
-                  [(ngModel)]="rowData.puede_eliminar" 
+              <td style="width: 12%" class="text-center">
+                <p-checkbox
+                  [(ngModel)]="rowData.puede_eliminar"
                   [binary]="true"
                   [disabled]="!rowData.puede_ver">
                 </p-checkbox>
               </td>
             </tr>
           </ng-template>
-          
+
           <ng-template pTemplate="emptymessage">
             <tr>
-              <td colspan="5" class="text-center p-4">
+              <td colspan="6" class="text-center p-4">
                 No hay módulos disponibles
               </td>
             </tr>
