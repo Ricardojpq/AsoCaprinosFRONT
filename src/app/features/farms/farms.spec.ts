@@ -16,11 +16,14 @@ describe('Farms', () => {
 
   beforeEach(async () => {
     farmsService = jasmine.createSpyObj('FarmsService', [
-      'getFarms$', 'getFarm$', 'createFarm$', 'updateFarm$', 'deleteFarm$', 'searchFarms$', 'getStatusOptions'
+      'getFarms$', 'getFarm$', 'createFarm$', 'updateFarm$', 'deleteFarm$', 'searchFarms$',
+      'getStatusOptions', 'getBreederTypeOptions', 'buildSuggestedAdminEmail'
     ]);
     farmsService.getFarms$.and.returnValue(of({ data: [], total: 0 } as any));
     farmsService.searchFarms$.and.returnValue(of({ data: [], total: 0 } as any));
     farmsService.getStatusOptions.and.returnValue([]);
+    farmsService.getBreederTypeOptions.and.returnValue([]);
+    farmsService.buildSuggestedAdminEmail.and.returnValue('Admin-finca@Asocabra.com');
 
     politicalDivisionService = jasmine.createSpyObj('PoliticalDivisionService', [
       'getAllCountries', 'getStatesByCountry', 'getMunicipalitiesByState', 'getParishesByMunicipality', 'getCitiesByMunicipality'

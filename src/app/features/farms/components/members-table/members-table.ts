@@ -164,7 +164,6 @@ export class MembersTable implements OnInit, OnDestroy, OnChanges {
       this.selectedOwners.some(owner => owner.ced_propietario === socio.ced_socio)
     );
 
-    console.log('Propietarios preseleccionados:', this.selectedSocios);
   }
 
   private mapSortField(frontendField: string): 'ced_socio' | 'cod_finca' | 'estatus_socio' | 'fec_ingreso' | 'created_at' {

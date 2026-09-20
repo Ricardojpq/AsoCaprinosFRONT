@@ -72,16 +72,40 @@ describe('FarmsService', () => {
         cod_empresa: 1,
         estatus_finca: 'A'
       };
-      const mockResponse = { status: 'success', message: 'Created', data: { cod_finca: 1, ...newFarm } };
+      const mockResponse = {
+        status: 'success',
+        message: 'Created',
+        data: {
+          finca: { cod_finca: 1, ...newFarm },
+          usuario_admin: {
+            id_usuario: 7,
+            email: 'Admin-new-farm@Asocabra.com',
+            password: 'aYqRsq9qaKeyM7wa',
+            nombre_usuario: 'Admin',
+            apellido_usuario: 'New Farm',
+            perfil: 'Administrador de Finca'
+          }
+        }
+      };
 
-      service.createFarm$(newFarm as any).subscribe(farm => {
-        expect(farm.nomb_finca).toBe('New Farm');
+      service.createFarm$(newFarm as any).subscribe(response => {
+        expect(response.finca.nomb_finca).toBe('New Farm');
+        expect(response.usuario_admin.email).toBe('Admin-new-farm@Asocabra.com');
       });
 
       const req = httpMock.expectOne(apiUrl);
       expect(req.request.method).toBe('POST');
       expect(req.request.body).toEqual(newFarm);
       req.flush(mockResponse);
+    });
+
+    it('should build the suggested admin email from the farm name', () => {
+      expect(service.buildSuggestedAdminEmail('La Esperanza'))
+        .toBe('Admin-la-esperanza@Asocabra.com');
+      expect(service.buildSuggestedAdminEmail('Hacienda El Peñón'))
+        .toBe('Admin-hacienda-el-penon@Asocabra.com');
+      expect(service.buildSuggestedAdminEmail(''))
+        .toBe('Admin-finca@Asocabra.com');
     });
 
     it('should PUT update farm', () => {

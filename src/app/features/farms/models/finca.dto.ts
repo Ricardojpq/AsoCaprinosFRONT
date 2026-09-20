@@ -69,6 +69,18 @@ export interface PropietarioFincaDto {
 }
 
 /**
+ * Propietario escrito en el formulario de la finca (aún no existe como persona).
+ * El backend crea la persona, o reutiliza la existente con esa cédula.
+ */
+export interface PropietarioNuevoDto {
+  ced_persona: string;
+  nom_persona: string;
+  ape_persona: string;
+  cel_persona?: string | null;
+  email_persona?: string | null;
+}
+
+/**
  * Main Finca DTO matching backend response
  */
 export interface FincaDto extends BaseEntity {
@@ -152,6 +164,7 @@ export interface CreateFincaDto {
   cel_propietrio?: string;
   email_propietario?: string;
   propietarios?: PropietarioFincaDto[]; // Nueva estructura de propietarios
+  propietario_nuevo?: PropietarioNuevoDto;
   persona_contacto?: string;
   cel_contacto?: string;
   email_contacto?: string;
@@ -167,6 +180,33 @@ export interface CreateFincaDto {
   id_criador?: string;
   imagen?: string;
   estatus_finca?: string;
+
+  // Usuario Administrador de Finca que el backend crea junto con la finca.
+  // El formulario los propone a partir del nombre y el usuario puede editarlos.
+  admin_email?: string;
+  admin_nombre?: string;
+  admin_apellido?: string;
+}
+
+/**
+ * Credenciales del usuario Administrador creado junto con la finca.
+ * La contraseña llega en claro una sola vez: no vuelve a estar disponible.
+ */
+export interface UsuarioAdminCreadoDto {
+  id_usuario: number;
+  email: string;
+  password: string;
+  nombre_usuario: string;
+  apellido_usuario: string;
+  perfil: string;
+}
+
+/**
+ * Respuesta de POST /fincas
+ */
+export interface CreateFincaResponseDto {
+  finca: FincaDto;
+  usuario_admin: UsuarioAdminCreadoDto;
 }
 
 /**
@@ -195,6 +235,7 @@ export interface UpdateFincaDto {
   cel_propietrio?: string;
   email_propietario?: string;
   propietarios?: PropietarioFincaDto[]; // Nueva estructura de propietarios
+  propietario_nuevo?: PropietarioNuevoDto;
   persona_contacto?: string;
   cel_contacto?: string;
   email_contacto?: string;

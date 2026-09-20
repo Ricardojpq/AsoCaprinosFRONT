@@ -3,11 +3,12 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
-import { 
-  FincaDto, 
-  CreateFincaDto, 
-  UpdateFincaDto, 
-  FincaQueryParams 
+import {
+  FincaDto,
+  CreateFincaDto,
+  CreateFincaResponseDto,
+  UpdateFincaDto,
+  FincaQueryParams
 } from '../models/finca.dto';
 import { 
   LaravelApiResponse, 
@@ -63,13 +64,30 @@ export class FarmsService {
   }
 
   /**
-   * Create a new farm
+   * Create a new farm.
+   * Returns the farm plus the credentials of the Administrador de Finca user
+   * that the backend creates with it.
    */
-  createFarm$(finca: CreateFincaDto): Observable<FincaDto> {
-    return this.http.post<LaravelSingleItemResponse<FincaDto>>(this.apiUrl, finca)
+  createFarm$(finca: CreateFincaDto): Observable<CreateFincaResponseDto> {
+    return this.http.post<LaravelSingleItemResponse<CreateFincaResponseDto>>(this.apiUrl, finca)
       .pipe(
         map(response => response.data)
       );
+  }
+
+  /**
+   * Suggested email for the farm's admin user: Admin-{farm-slug}@Asocabra.com
+   * Must mirror FincaService::emailAdminSugerido on the backend.
+   */
+  buildSuggestedAdminEmail(farmName: string): string {
+    const slug = (farmName ?? '')
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')   // quitar acentos
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+
+    return `Admin-${slug || 'finca'}@Asocabra.com`;
   }
 
   /**

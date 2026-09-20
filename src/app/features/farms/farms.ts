@@ -21,6 +21,7 @@ import {
   UpdateFincaDto,
   FincaQueryParams,
   PropietarioFincaDto,
+  UsuarioAdminCreadoDto,
 } from './models/finca.dto';
 import { PoliticalDivisionService } from '../political-division/Services/political-division-service';
 import { PoliticalDivisionSelectOption } from '../political-division/models/political-division.dto';
@@ -45,6 +46,7 @@ import {
   Search,
   X,
   User,
+  UserPlus,
   Star,
 } from 'lucide-angular';
 import { TextareaModule } from 'primeng/textarea';
@@ -99,6 +101,7 @@ export class Farms implements OnInit, OnDestroy {
   readonly searchIcon = Search;
   readonly xIcon = X;
   readonly userIcon = User;
+  readonly userPlusIcon = UserPlus;
   readonly starIcon = Star;
 
   // BehaviorSubject para el término de búsqueda
@@ -170,6 +173,12 @@ export class Farms implements OnInit, OnDestroy {
   // Propietarios seleccionados
   selectedPropietarios: PropietarioFincaDto[] = [];
   propietariosMap: Map<string, string> = new Map(); // Mapa ced_propietario -> nombre completo
+
+  // Usuario Administrador que se crea junto con la finca
+  adminFieldsTouchedByUser = false;
+  adminCredentialsDialog = false;
+  createdAdmin: UsuarioAdminCreadoDto | null = null;
+  adminPasswordCopied = false;
 
   constructor(
     private fb: FormBuilder,
@@ -251,7 +260,81 @@ export class Farms implements OnInit, OnDestroy {
       // Campos de propietario
       cod_propietario: [''],
       nombre_propietario: [''],
+
+      // Propietario que aún no existe como persona (p. ej. la primera finca de
+      // una instalación nueva). Deshabilitado hasta que se activa: así no cuenta
+      // en la validación ni viaja en el payload.
+      propietario_nuevo: this.fb.group({
+        ced_persona: ['', [Validators.required, Validators.maxLength(10)]],
+        nom_persona: ['', [Validators.required, Validators.maxLength(30)]],
+        ape_persona: ['', [Validators.required, Validators.maxLength(30)]],
+        cel_persona: ['', [Validators.maxLength(15)]],
+        email_persona: ['', [Validators.email, Validators.maxLength(40)]],
+      }),
+
+      // Usuario Administrador de Finca (solo al crear)
+      admin_nombre: ['Admin', [Validators.maxLength(100)]],
+      admin_apellido: ['', [Validators.maxLength(100)]],
+      admin_email: ['', [Validators.email, Validators.maxLength(100)]],
     });
+
+    this.fincaForm.get('propietario_nuevo')?.disable();
+
+    this.watchFarmNameForAdminDefaults();
+  }
+
+  /**
+   * True while the "new owner" sub-form is active.
+   */
+  get isRegisteringNewOwner(): boolean {
+    return !!this.fincaForm.get('propietario_nuevo')?.enabled;
+  }
+
+  startNewOwner() {
+    this.fincaForm.get('propietario_nuevo')?.enable();
+  }
+
+  cancelNewOwner() {
+    const newOwner = this.fincaForm.get('propietario_nuevo');
+    newOwner?.reset({
+      ced_persona: '',
+      nom_persona: '',
+      ape_persona: '',
+      cel_persona: '',
+      email_persona: '',
+    });
+    newOwner?.disable();
+  }
+
+  /**
+   * Keeps the admin user fields in sync with the farm name while creating,
+   * until the user edits them by hand.
+   */
+  private watchFarmNameForAdminDefaults() {
+    this.fincaForm
+      .get('nomb_finca')
+      ?.valueChanges.pipe(takeUntil(this.destroy$))
+      .subscribe((farmName: string) => {
+        if (this.isEditMode || this.adminFieldsTouchedByUser) {
+          return;
+        }
+
+        this.fincaForm.patchValue(
+          {
+            admin_email: this.farmsService.buildSuggestedAdminEmail(farmName),
+            admin_apellido: farmName ?? '',
+          },
+          { emitEvent: false }
+        );
+      });
+  }
+
+  /**
+   * Called from the template when the user edits an admin field, so the farm
+   * name stops overwriting it.
+   */
+  onAdminFieldEdited() {
+    this.adminFieldsTouchedByUser = true;
   }
 
   ngOnInit() {
@@ -417,7 +500,12 @@ export class Farms implements OnInit, OnDestroy {
       id_criador: '',
       imagen: '',
       estatus_finca: 'A',
+      admin_nombre: 'Admin',
+      admin_apellido: '',
+      admin_email: '',
     });
+
+    this.adminFieldsTouchedByUser = false;
 
     // Set initial disabled state for geographic selectors
     this.fincaForm.get('cod_estado')?.disable();
@@ -425,6 +513,7 @@ export class Farms implements OnInit, OnDestroy {
     this.fincaForm.get('cod_ciudad')?.disable();
 
     this.selectedPropietarios = [];
+    this.cancelNewOwner();
     this.propietariosMap.clear();
 
     this.loadGeographicData();
@@ -440,6 +529,7 @@ export class Farms implements OnInit, OnDestroy {
     
     // IMPORTANTE: Limpiar propietarios ANTES de cargar los nuevos
     this.selectedPropietarios = [];
+    this.cancelNewOwner();
     this.propietariosMap.clear();
     
     this.fincaForm.patchValue({
@@ -576,14 +666,54 @@ export class Farms implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Copies the generated admin credentials to the clipboard. The password is
+   * not stored anywhere else, so this is the only chance to keep it.
+   */
+  copyAdminCredentials() {
+    if (!this.createdAdmin) {
+      return;
+    }
+
+    const text = `Usuario: ${this.createdAdmin.email}\nContraseña: ${this.createdAdmin.password}`;
+
+    navigator.clipboard.writeText(text).then(
+      () => {
+        this.adminPasswordCopied = true;
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Copiado',
+          detail: 'Credenciales copiadas al portapapeles',
+          life: 3000,
+        });
+      },
+      () => {
+        this.messageService.add({
+          severity: 'warn',
+          summary: 'No se pudo copiar',
+          detail: 'Copia la contraseña manualmente antes de cerrar',
+          life: 5000,
+        });
+      }
+    );
+  }
+
+  closeAdminCredentials() {
+    this.adminCredentialsDialog = false;
+    this.createdAdmin = null;
+    this.adminPasswordCopied = false;
+  }
+
   hideDialog() {
     this.fincaDialog = false;
     this.fincaForm.reset();
     this.isEditMode = false;
     this.submitted = false;
+    this.adminFieldsTouchedByUser = false;
     
     // Limpiar propietarios seleccionados
     this.selectedPropietarios = [];
+    this.cancelNewOwner();
     this.propietariosMap.clear();
   }
 
@@ -643,12 +773,12 @@ export class Farms implements OnInit, OnDestroy {
       return;
     }
 
-    // Validar que haya al menos un propietario
-    if (!this.selectedPropietarios || this.selectedPropietarios.length === 0) {
+    // Validar que haya al menos un propietario: elegido de la lista o nuevo
+    if ((!this.selectedPropietarios || this.selectedPropietarios.length === 0) && !this.isRegisteringNewOwner) {
       this.messageService.add({
         severity: 'error',
         summary: 'Error',
-        detail: 'Debe seleccionar al menos un propietario',
+        detail: 'Seleccione un propietario o registre uno nuevo',
         life: 3000,
       });
       return;
@@ -657,10 +787,13 @@ export class Farms implements OnInit, OnDestroy {
     this.loading = true;
     const formValue = this.fincaForm.value;
 
+    // Los campos del usuario admin solo aplican al crear
+    const { admin_nombre, admin_apellido, admin_email, ...fincaValue } = formValue;
+
     if (this.isEditMode) {
       // Update
       const updateData: UpdateFincaDto = {
-        ...formValue,
+        ...fincaValue,
         propietarios: this.selectedPropietarios.map(p => ({
           ced_propietario: p.ced_propietario,
           propietario_principal: p.propietario_principal
@@ -709,7 +842,10 @@ export class Farms implements OnInit, OnDestroy {
     } else {
       // Create
       const createData: CreateFincaDto = {
-        ...formValue,
+        ...fincaValue,
+        admin_nombre,
+        admin_apellido,
+        admin_email,
         propietarios: this.selectedPropietarios.map(p => ({
           ced_propietario: p.ced_propietario,
           propietario_principal: p.propietario_principal
@@ -717,7 +853,7 @@ export class Farms implements OnInit, OnDestroy {
       };
 
       this.farmsService.createFarm$(createData).subscribe({
-        next: () => {
+        next: (response) => {
           this.loadFarms();
           this.fincaDialog = false;
           this.loading = false;
@@ -727,6 +863,11 @@ export class Farms implements OnInit, OnDestroy {
             detail: 'Finca creada',
             life: 3000,
           });
+
+          // La contraseña solo viaja en esta respuesta: mostrarla antes de perderla
+          this.createdAdmin = response.usuario_admin;
+          this.adminPasswordCopied = false;
+          this.adminCredentialsDialog = true;
         },
         error: (error: any) => {
           console.error('Error creating farm:', error);
