@@ -1,0 +1,39 @@
+<div class="flex flex-col gap-4">
+
+  <p-tabs [value]="activeTab()" (valueChange)="onTabChange($event)">
+    <p-tablist>
+      <p-tab value="new">
+        <span class="flex items-center gap-2">
+          <lucide-icon [img]="fileUpIcon" [size]="16"></lucide-icon>
+          Nueva Carga
+        </span>
+      </p-tab>
+      <p-tab value="history">
+        <span class="flex items-center gap-2">
+          <lucide-icon [img]="historyIcon" [size]="16"></lucide-icon>
+          Monitoreo y Registro
+        </span>
+      </p-tab>
+    </p-tablist>
+
+    <p-tabpanels>
+      <p-tabpanel value="new">
+        <app-new-upload
+          [config]="config()"
+          [configError]="configError()"
+          (retryConfig)="loadConfig()"
+          (uploaded)="onUploaded()"
+          (viewHistory)="showHistory()">
+        </app-new-upload>
+      </p-tabpanel>
+
+      <p-tabpanel value="history">
+        <app-upload-history
+          [config]="config()"
+          [refreshKey]="historyRefreshKey()"
+          [active]="activeTab() === 'history'">
+        </app-upload-history>
+      </p-tabpanel>
+    </p-tabpanels>
+  </p-tabs>
+</div>

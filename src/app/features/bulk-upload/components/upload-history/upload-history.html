@@ -1,0 +1,278 @@
+<div class="flex flex-col gap-4">
+  <!-- Filtros -->
+  <section class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
+    <div class="flex flex-wrap gap-4 items-end">
+      <div class="flex flex-col gap-1 flex-1 min-w-48 max-w-xs">
+        <label for="bulk-history-search" class="font-medium text-sm">Archivo</label>
+        <input
+          id="bulk-history-search"
+          type="text"
+          pInputText
+          [(ngModel)]="search"
+          (keydown.enter)="applyFilters()"
+          placeholder="Nombre del archivo"
+          class="w-full" />
+      </div>
+      <div class="flex flex-col gap-1 w-44">
+        <label for="bulk-history-from" class="font-medium text-sm">Desde</label>
+        <p-datepicker
+          inputId="bulk-history-from"
+          [(ngModel)]="dateFrom"
+          [maxDate]="dateTo"
+          dateFormat="dd/mm/yy"
+          [showIcon]="true"
+          [showButtonBar]="true"
+          [fluid]="true"
+          appendTo="body"
+          placeholder="dd/mm/aaaa">
+        </p-datepicker>
+      </div>
+      <div class="flex flex-col gap-1 w-44">
+        <label for="bulk-history-to" class="font-medium text-sm">Hasta</label>
+        <p-datepicker
+          inputId="bulk-history-to"
+          [(ngModel)]="dateTo"
+          [minDate]="dateFrom"
+          dateFormat="dd/mm/yy"
+          [showIcon]="true"
+          [showButtonBar]="true"
+          [fluid]="true"
+          appendTo="body"
+          placeholder="dd/mm/aaaa">
+        </p-datepicker>
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="bulk-history-status" class="font-medium text-sm">Estado</label>
+        <p-select
+          inputId="bulk-history-status"
+          [options]="statusOptions()"
+          [(ngModel)]="status"
+          optionLabel="label"
+          optionValue="value"
+          [showClear]="true"
+          placeholder="Todos"
+          [style]="{ width: '13rem' }">
+        </p-select>
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="bulk-history-operation" class="font-medium text-sm">Tipo de operación</label>
+        <p-select
+          inputId="bulk-history-operation"
+          [options]="operationOptions()"
+          [(ngModel)]="operationType"
+          optionLabel="label"
+          optionValue="value"
+          [showClear]="true"
+          placeholder="Todos"
+          [style]="{ width: '12rem' }">
+        </p-select>
+      </div>
+      @if (isSuperAdmin) {
+        <div class="flex flex-col gap-1">
+          <label for="bulk-history-user" class="font-medium text-sm">Usuario</label>
+          <p-select
+            inputId="bulk-history-user"
+            [options]="users()"
+            [(ngModel)]="userId"
+            optionLabel="nombre_completo"
+            optionValue="id_usuario"
+            [filter]="true"
+            filterBy="nombre_completo,email"
+            [showClear]="true"
+            placeholder="Todos"
+            [style]="{ width: '13rem' }">
+          </p-select>
+        </div>
+      }
+      <div class="flex gap-2 items-center">
+        <p-button label="Filtrar" icon="pi pi-search" size="small" (onClick)="applyFilters()"></p-button>
+        <p-button label="Limpiar" icon="pi pi-times" size="small" severity="secondary" [outlined]="true" (onClick)="clearFilters()"></p-button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tabla -->
+  <section class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+    <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-gray-200 dark:border-gray-700">
+      <div class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+        <span class="font-semibold text-gray-800 dark:text-white">{{ totalRecords() }} cargas</span>
+        @if (hasActiveUploads()) {
+          <span class="inline-flex items-center gap-1" pTooltip="Mientras haya cargas pendientes o en proceso la tabla se actualiza cada minuto" tooltipPosition="top">
+            <lucide-icon [img]="clockIcon" [size]="14"></lucide-icon>
+            Actualización automática
+          </span>
+        }
+        @if (lastUpdated(); as updated) {
+          <span class="hidden sm:inline">· Actualizado {{ updated | date: 'HH:mm' }}</span>
+        }
+      </div>
+      <div class="flex items-center gap-2">
+        <p-button
+          label="Procesar ahora"
+          size="small"
+          severity="warn"
+          [outlined]="true"
+          [loading]="processingNow()"
+          pTooltip="Debug: procesa ya el siguiente archivo pendiente sin esperar el cron de 15 minutos"
+          tooltipPosition="top"
+          (onClick)="processPendingNow()">
+          <lucide-icon [img]="zapIcon" [size]="16" class="mr-2"></lucide-icon>
+        </p-button>
+        <p-button
+          label="Exportar Excel"
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          [loading]="exporting()"
+          [disabled]="totalRecords() === 0"
+          (onClick)="exportHistory()">
+          <lucide-icon [img]="sheetIcon" [size]="16" class="mr-2"></lucide-icon>
+        </p-button>
+        <p-button
+          [rounded]="true"
+          [text]="true"
+          severity="secondary"
+          ariaLabel="Actualizar"
+          pTooltip="Actualizar"
+          tooltipPosition="top"
+          [disabled]="loading()"
+          (onClick)="refresh()">
+          <lucide-icon [img]="refreshIcon" [size]="18" [class.animate-spin]="loading()"></lucide-icon>
+        </p-button>
+      </div>
+    </div>
+
+    <p-table
+      [value]="uploads()"
+      [lazy]="true"
+      [lazyLoadOnInit]="false"
+      (onLazyLoad)="onLazyLoad($event)"
+      [paginator]="true"
+      [first]="first()"
+      [rows]="rows()"
+      [totalRecords]="totalRecords()"
+      [rowsPerPageOptions]="rowsPerPageOptions"
+      [loading]="loading()"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="{first} - {last} de {totalRecords}"
+      sortField="fecha_carga"
+      [sortOrder]="-1"
+      dataKey="id"
+      [scrollable]="true"
+      [tableStyle]="{ 'min-width': '72rem' }"
+      size="small">
+      <ng-template #header>
+        <tr>
+          <th pSortableColumn="fecha_carga" class="whitespace-nowrap">Fecha de carga <p-sortIcon field="fecha_carga"></p-sortIcon></th>
+          <th>Usuario</th>
+          <th pSortableColumn="nombre_archivo">Archivo <p-sortIcon field="nombre_archivo"></p-sortIcon></th>
+          <th pSortableColumn="tipo_operacion" class="whitespace-nowrap">Tipo de operación <p-sortIcon field="tipo_operacion"></p-sortIcon></th>
+          <th pSortableColumn="estado">Estado <p-sortIcon field="estado"></p-sortIcon></th>
+          <th pSortableColumn="total_registros" class="text-right whitespace-nowrap">Totales <p-sortIcon field="total_registros"></p-sortIcon></th>
+          <th pSortableColumn="registros_exitosos" class="text-right whitespace-nowrap">Exitosos <p-sortIcon field="registros_exitosos"></p-sortIcon></th>
+          <th pSortableColumn="registros_error" class="text-right whitespace-nowrap">Con error <p-sortIcon field="registros_error"></p-sortIcon></th>
+          <th pSortableColumn="fecha_fin_proceso" class="whitespace-nowrap">Procesado <p-sortIcon field="fecha_fin_proceso"></p-sortIcon></th>
+          <th pFrozenColumn alignFrozen="right" class="text-center border-l border-gray-100 dark:border-gray-700">Acciones</th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-upload>
+        <tr
+          class="cursor-pointer"
+          tabindex="0"
+          [attr.aria-label]="'Ver detalle de ' + upload.nombre_archivo"
+          (click)="openDetail(upload)"
+          (keydown.enter)="$event.target === $event.currentTarget && openDetail(upload)">
+          <td class="whitespace-nowrap">{{ upload.fecha_carga | date: 'dd/MM/yyyy HH:mm' }}</td>
+          <td>
+            <span class="block max-w-44 truncate" [title]="upload.usuario?.email ?? ''">{{ upload.usuario?.nombre_completo ?? '—' }}</span>
+          </td>
+          <td>
+            <span class="block max-w-64 truncate font-medium" [title]="upload.nombre_archivo">{{ upload.nombre_archivo }}</span>
+          </td>
+          <td class="whitespace-nowrap">{{ upload.tipo_operacion_etiqueta }}</td>
+          <td>
+            <span class="inline-flex items-center gap-1 whitespace-nowrap" [pTooltip]="statusTooltip(upload)" tooltipPosition="top">
+              <p-tag [value]="statusLabel(upload)" [severity]="statusSeverity(upload)"></p-tag>
+              @if (upload.estado === 'PENDIENTE' && upload.intentos > 0) {
+                <span class="text-xs text-amber-600 whitespace-nowrap">reintento {{ upload.intentos }}/{{ upload.max_intentos }}</span>
+              }
+            </span>
+          </td>
+          <td class="text-right tabular-nums">{{ upload.total_registros ?? '—' }}</td>
+          <td class="text-right tabular-nums">
+            @if (isActiveStatus(upload)) {
+              <span class="text-gray-400">—</span>
+            } @else {
+              <span class="text-green-700 dark:text-green-400 font-medium">{{ upload.registros_exitosos }}</span>
+            }
+          </td>
+          <td class="text-right tabular-nums">
+            @if (isActiveStatus(upload)) {
+              <span class="text-gray-400">—</span>
+            } @else {
+              <span [class]="upload.registros_error > 0 ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-gray-500'">{{ upload.registros_error }}</span>
+            }
+          </td>
+          <td class="whitespace-nowrap">{{ upload.fecha_fin_proceso ? (upload.fecha_fin_proceso | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+          <td pFrozenColumn alignFrozen="right" class="border-l border-gray-100 dark:border-gray-700">
+            <div class="flex justify-center gap-1">
+              <p-button
+                [rounded]="true"
+                [text]="true"
+                severity="secondary"
+                ariaLabel="Ver detalle"
+                pTooltip="Ver detalle"
+                tooltipPosition="top"
+                (onClick)="$event.stopPropagation(); openDetail(upload)">
+                <lucide-icon [img]="eyeIcon" [size]="18"></lucide-icon>
+              </p-button>
+              <p-button
+                [rounded]="true"
+                [text]="true"
+                severity="secondary"
+                ariaLabel="Descargar archivo original"
+                pTooltip="Descargar archivo original"
+                tooltipPosition="top"
+                [loading]="downloadingKey() === upload.id + '-original'"
+                (onClick)="downloadOriginal(upload, $event)">
+                <lucide-icon [img]="fileDownIcon" [size]="18"></lucide-icon>
+              </p-button>
+              <p-button
+                [rounded]="true"
+                [text]="true"
+                severity="danger"
+                ariaLabel="Descargar reporte de errores"
+                pTooltip="Descargar reporte de errores"
+                tooltipPosition="top"
+                [disabled]="upload.registros_error === 0"
+                [loading]="downloadingKey() === upload.id + '-errors'"
+                (onClick)="downloadErrorReport(upload, $event)">
+                <lucide-icon [img]="fileWarningIcon" [size]="18"></lucide-icon>
+              </p-button>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="10">
+            <div class="flex flex-col items-center justify-center py-10 text-gray-500 dark:text-gray-400">
+              <lucide-icon [img]="inboxIcon" [size]="40" class="mb-3"></lucide-icon>
+              <p class="m-0">No hay cargas masivas que coincidan con los filtros</p>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </section>
+</div>
+
+<app-upload-detail-dialog
+  [(visible)]="detailVisible"
+  [upload]="selectedUpload()"
+  [downloadingKey]="downloadingKey()"
+  (downloadOriginal)="downloadOriginal($event)"
+  (downloadErrorReport)="downloadErrorReport($event)">
+</app-upload-detail-dialog>

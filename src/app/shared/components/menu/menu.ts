@@ -26,6 +26,7 @@ import {
   Grid3x3,
   Tags,
   GitFork,
+  FileUp,
 } from 'lucide-angular';
 @Component({
   selector: 'app-menu',
@@ -56,6 +57,7 @@ export class Menu {
   readonly grid3x3Icon = Grid3x3;
   readonly tagsIcon = Tags;
   readonly gitForkIcon = GitFork;
+  readonly fileUpIcon = FileUp;
 
   constructor() {
     // Recargar menú cuando cambien los permisos
@@ -228,6 +230,15 @@ export class Menu {
               { label: 'Estados Reproductivos', routerLink: ['Reproduction/estados-reproductivos'] },
               { label: 'Tatuar Crías', routerLink: ['Reproduction/tatuar-crias'] },
             ],
+          },
+        ],
+      },
+      {
+        items: [
+          {
+            label: 'Carga Masiva',
+            icon: this.fileUpIcon,
+            routerLink: ['BulkUpload'],
           },
         ],
       },

@@ -130,6 +130,12 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'BulkUpload',
+        canActivate: [modulePermissionGuard('BulkUpload')],
+        loadComponent: () =>
+          import('@features/bulk-upload/bulk-upload').then((c) => c.BulkUpload),
+      },
+      {
         path: 'Account',
         loadComponent: () =>
           import('@features/account/account').then((c) => c.Account),
