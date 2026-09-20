@@ -554,11 +554,11 @@ export class Classifiers implements OnInit, OnDestroy {
     return labels[fieldName] || 'El campo';
   }
 
-  getStatusSeverity(status: string): 'success' | 'secondary' | 'info' | 'warning' | 'danger' | 'contrast' {
+  getStatusSeverity(status: string): 'success' | 'secondary' | 'info' | 'warn' | 'danger' | 'contrast' | undefined | null {
     switch (status) {
       case 'A': return 'success';
       case 'I': return 'secondary';
-      case 'S': return 'warning';
+      case 'S': return 'warn';
       default: return 'info';
     }
   }

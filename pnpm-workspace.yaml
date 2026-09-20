@@ -1,0 +1,13 @@
+allowBuilds:
+  '@parcel/watcher': true
+  core-js: true
+  esbuild: true
+  lmdb: true
+  msgpackr-extract: true
+
+# Versiones mínimas de dependencias transitivas con advisories (solo de build:
+# tailwind/postcss y transloco-utils). Quitar cuando los paquetes padre las traigan.
+overrides:
+  js-yaml@>=4.0.0 <4.3.2: ^4.3.2
+  nanoid@<3.3.18: ^3.3.18
+  postcss@<8.5.18: ^8.5.28

@@ -47,3 +47,4 @@ DTOsForAngular
 # Documentación y notas de trabajo propias (no se versionan)
 CLAUDE.md
 skills-lock.json
+package-lock.json

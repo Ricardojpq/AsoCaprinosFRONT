@@ -240,7 +240,7 @@ export class AnimalSelectionTable implements OnInit, OnChanges, OnDestroy {
     return sex === 'H' ? 'Hembra' : sex === 'M' ? 'Macho' : sex;
   }
 
-  getStatusSeverity(status: string): string {
+  getStatusSeverity(status: string): 'success' | 'secondary' | 'info' | 'warn' | 'danger' | 'contrast' | undefined | null {
     switch (status) {
       case 'A':
         return 'success';
