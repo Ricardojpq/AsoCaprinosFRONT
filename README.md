@@ -1,59 +1,52 @@
-# ManagementSystemAsocaprinos2
+# AsoCaprinos FRONT
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.0.4.
+Panel web de gestión de la Asociación de Criadores de Caprinos de Venezuela (ASOCABRA):
+fincas, socios, animales, pedigrí, certificados, carga masiva desde Excel, módulo
+reproductivo, usuarios y perfiles. Consume el API **AsoCaprinosAPI**.
 
-## Development server
+## Stack
 
-To start a local development server, run:
+- Angular 20 (componentes standalone, signals)
+- PrimeNG 20 con tema propio sobre Aura, modo claro y oscuro
+- Tailwind CSS 4 · PrimeIcons · Lucide
+- Transloco (español por defecto, inglés)
+- Karma/Jasmine para pruebas unitarias y Playwright para e2e
 
-```bash
-ng serve
-```
+## Requisitos
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+- Node.js 20+ y **pnpm** (la versión está fijada en `packageManager` de `package.json`)
+- AsoCaprinosAPI corriendo en `http://localhost:8000` para desarrollo
 
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## Comandos
 
 ```bash
-ng generate --help
+pnpm install
+pnpm start            # http://localhost:4200
+pnpm run build:prod   # build de producción en dist/management-system-asocaprinos-2/
+pnpm test             # pruebas unitarias
+pnpm run e2e          # pruebas e2e con Playwright
+pnpm run lint
 ```
 
-## Building
+## Configuración
 
-To build the project run:
+- `src/environments/environment.development.ts`: API local (`http://localhost:8000`).
+- `src/environments/environment.ts`: API de producción.
+- La sesión viaja en una cookie HttpOnly emitida por el API; abre la app en `localhost` (no
+  `127.0.0.1`) para que el navegador la envíe.
 
-```bash
-ng build
+## Estructura
+
+```text
+src/app/
+  core/       servicios, guards, interceptores, estado y utilidades
+  features/   una carpeta por módulo (animals, farms, members, certificates, reproduction, ...)
+  shared/     componentes reutilizables
+  layout/     navbar, menú, selector de finca
+public/i18n/  traducciones (es, en)
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+## Despliegue
 
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+`pnpm run build:prod` y subir el contenido de `dist/management-system-asocaprinos-2/browser/` al
+servidor. El `.htaccess` incluido redirige las rutas al `index.html` y evita cachear ese archivo.
