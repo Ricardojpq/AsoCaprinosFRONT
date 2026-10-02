@@ -79,12 +79,12 @@
           Estado
         </th>
         <th style="min-width: 10rem">
-          Municipio
+          Teléfono
         </th>
         <th style="min-width: 10rem">
           Ciudad
         </th>
-        <th style="min-width: 12rem">
+        <th style="min-width: 14rem">
           Socio
         </th>
         <th style="width: 8rem">Acciones</th>
@@ -95,12 +95,12 @@
         <td>{{ finca.ide_finca }}</td>
         <td>{{ finca.nomb_finca }}</td>
         <td>{{ finca.estado?.nom_estado || 'N/A' }}</td>
-        <td>{{ finca.municipio?.nom_municipio || 'N/A' }}</td>
+        <td class="tabular-nums">{{ finca.tlf || 'N/A' }}</td>
         <td>{{ finca.ciudad?.nom_ciudad || 'N/A' }}</td>
         <td>
           @if (finca.propietarios && finca.propietarios.length > 0) {
             <div class="flex items-center gap-2">
-              <div class="flex items-center justify-center w-6 h-6 rounded-full bg-gradient-to-br from-amber-400 to-orange-500">
+              <div class="flex items-center justify-center w-6 h-6 shrink-0 rounded-full bg-gradient-to-br from-amber-400 to-orange-500">
                 <lucide-angular
                   [img]="userIcon"
                   [size]="12"
@@ -108,9 +108,21 @@
                 ></lucide-angular>
               </div>
               <span>{{ getMainOwner(finca) }}</span>
+              @if (finca.propietarios.length > 1) {
+                <button
+                  type="button"
+                  class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 cursor-pointer transition-colors"
+                  [pTooltip]="'Ver los ' + finca.propietarios.length + ' socios'"
+                  tooltipPosition="top"
+                  [attr.aria-label]="'Ver los ' + finca.propietarios.length + ' socios de ' + finca.nomb_finca"
+                  aria-haspopup="dialog"
+                  (click)="showOwners($event, finca)">
+                  +{{ finca.propietarios.length - 1 }}
+                </button>
+              }
             </div>
           } @else {
-            <span class="text-gray-400">Sin propietario</span>
+            <span class="text-muted-color">Sin propietario</span>
           }
         </td>
         <td>
@@ -142,13 +154,48 @@
       </tr>
     </ng-template>
   </p-table>
+
+  <p-popover #ownersPopover>
+    @if (ownersFinca; as finca) {
+      <div class="w-72 max-w-[80vw]">
+        <p class="m-0 text-xs font-semibold uppercase tracking-wide text-muted-color">Socios</p>
+        <p class="m-0 mb-2 font-semibold text-color">{{ finca.nomb_finca }}</p>
+        <ul class="m-0 p-0 list-none flex flex-col divide-y divide-(--aso-border-subtle)">
+          @for (propietario of finca.propietarios ?? []; track propietario.ced_persona) {
+            <li class="flex items-start gap-2 py-2">
+              <div class="min-w-0 flex-1">
+                <p class="m-0 flex items-center gap-1.5 font-medium text-color">
+                  <span class="truncate">{{ propietario.nom_persona }} {{ propietario.ape_persona }}</span>
+                  @if (isMainOwner(propietario)) {
+                    <lucide-angular
+                      [img]="starIcon"
+                      [size]="14"
+                      class="shrink-0 text-amber-500"
+                      pTooltip="Propietario principal"
+                      tooltipPosition="top"
+                    ></lucide-angular>
+                  }
+                </p>
+                <p class="m-0 text-sm text-muted-color tabular-nums">
+                  C.I. {{ propietario.ced_persona }}
+                  @if (ownerPhone(propietario); as phone) {
+                    · {{ phone }}
+                  }
+                </p>
+              </div>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </p-popover>
 </div>
 
 <!-- Modal para Crear/Editar Finca -->
 <p-dialog
   [(visible)]="fincaDialog"
   [style]="{ width: '800px' }"
-  header="{{ isEditing ? 'Editar Finca' : 'Nueva Finca' }}"
+  [header]="isEditMode ? 'Editar Finca' : 'Nueva Finca'"
   [modal]="true"
   class="p-fluid"
   [closable]="true"
@@ -170,13 +217,15 @@
             id="ide_finca"
             formControlName="ide_finca"
             class="w-full"
-            placeholder="Ej: ABC"
-            maxlength="3"
+            placeholder="Ej: ABC123"
+            maxlength="10"
             [class.ng-invalid]="isFieldInvalid('ide_finca')"
             [class.ng-dirty]="fincaForm.get('ide_finca')?.dirty"
           />
           @if (isFieldInvalid('ide_finca')) {
-            <small class="text-red-600">{{ getFieldError('ide_finca') }}</small>
+            <small class="text-red-600">Solo letras y números, hasta 10 caracteres.</small>
+          } @else {
+            <small class="text-muted-color">Letras y números, hasta 10 caracteres.</small>
           }
         </div>
 
@@ -207,6 +256,9 @@
           </label>
           <p-select
             [options]="paises"
+            [filter]="true"
+            filterBy="label"
+            emptyFilterMessage="Sin resultados"
             formControlName="cod_pais"
             optionLabel="label"
             optionValue="value"
@@ -232,6 +284,9 @@
           </label>
           <p-select
             [options]="estados"
+            [filter]="true"
+            filterBy="label"
+            emptyFilterMessage="Sin resultados"
             formControlName="cod_estado"
             optionLabel="label"
             optionValue="value"
@@ -254,14 +309,18 @@
         <!-- Municipio -->
         <div class="col-span-1">
           <label for="cod_municipio" class="block font-bold mb-2">
-            Municipio <span class="text-red-600">*</span>
+            Municipio
           </label>
           <p-select
             [options]="municipios"
+            [filter]="true"
+            filterBy="label"
+            emptyFilterMessage="Sin resultados"
             formControlName="cod_municipio"
             optionLabel="label"
             optionValue="value"
             placeholder="Seleccione un municipio"
+            [showClear]="true"
             [loading]="loadingMunicipios"
             class="w-full"
             (onChange)="onMunicipalityChange($event)"
@@ -280,14 +339,18 @@
         <!-- Ciudad -->
         <div class="col-span-1">
           <label for="cod_ciudad" class="block font-bold mb-2">
-            Ciudad <span class="text-red-600">*</span>
+            Ciudad
           </label>
           <p-select
             [options]="ciudades"
+            [filter]="true"
+            filterBy="label"
+            emptyFilterMessage="Sin resultados"
             formControlName="cod_ciudad"
             optionLabel="label"
             optionValue="value"
             placeholder="Seleccione una ciudad"
+            [showClear]="true"
             [loading]="loadingCiudades"
             class="w-full"
             [class.ng-invalid]="isFieldInvalid('cod_ciudad')"
@@ -474,9 +537,9 @@
 
           <!-- Lista de propietarios seleccionados -->
           @if (selectedPropietarios.length > 0) {
-            <div class="space-y-3 p-4 bg-gray-50 dark:bg-slate-900/50 rounded-lg border border-gray-200 dark:border-slate-700">
+            <div class="space-y-3 p-4 bg-surface-50 dark:bg-surface-800 rounded-lg border border-surface">
               @for (prop of selectedPropietarios; track prop.ced_propietario) {
-                <div class="flex items-center justify-between p-3 bg-white dark:bg-slate-800/80 rounded-lg border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-700/50 transition-colors">
+                <div class="flex items-center justify-between p-3 bg-surface-0 dark:bg-surface-900 rounded-lg border border-surface hover:bg-emphasis transition-colors">
                   <div class="flex items-center gap-3">
                     <div class="flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-br from-amber-400 to-orange-500">
                       <lucide-angular
@@ -486,30 +549,54 @@
                       ></lucide-angular>
                     </div>
                     <div>
-                      <p class="text-sm font-medium text-gray-900 dark:text-white">
+                      <p class="text-sm font-medium text-color">
                         {{ getOwnerName(prop.ced_propietario) }}
                       </p>
-                      <p class="text-xs text-gray-500 dark:text-slate-400">
+                      <p class="text-xs text-muted-color">
                         Cédula: {{ prop.ced_propietario }}
                       </p>
                     </div>
                   </div>
-                  @if (prop.propietario_principal) {
-                    <div class="flex items-center gap-1 px-3 py-1.5 bg-amber-100 dark:bg-amber-900/30 rounded-full border border-amber-200 dark:border-amber-800">
-                      <lucide-angular
-                        [img]="starIcon"
-                        [size]="14"
-                        class="text-amber-600 dark:text-amber-400"
-                      ></lucide-angular>
-                      <span class="text-xs font-medium text-amber-700 dark:text-amber-300">Principal</span>
-                    </div>
-                  }
+                  <div class="flex items-center gap-2">
+                    @if (prop.propietario_principal) {
+                      <div class="flex items-center gap-1 px-3 py-1.5 bg-amber-100 dark:bg-amber-900/30 rounded-full border border-amber-200 dark:border-amber-800">
+                        <lucide-angular
+                          [img]="starIcon"
+                          [size]="14"
+                          class="text-amber-600 dark:text-amber-400"
+                        ></lucide-angular>
+                        <span class="text-xs font-medium text-amber-700 dark:text-amber-300">Principal</span>
+                      </div>
+                    } @else {
+                      <p-button
+                        (onClick)="setPrincipalOwner(prop.ced_propietario)"
+                        label="Hacer principal"
+                        size="small"
+                        severity="secondary"
+                        [text]="true"
+                      >
+                        <lucide-angular [img]="starIcon" size="14"></lucide-angular>
+                      </p-button>
+                    }
+                    <p-button
+                      (onClick)="removeOwner(prop.ced_propietario)"
+                      [disabled]="!canRemoveOwner()"
+                      [pTooltip]="canRemoveOwner() ? 'Quitar propietario' : 'La finca debe tener al menos un propietario'"
+                      tooltipPosition="top"
+                      [attr.aria-label]="'Quitar a ' + getOwnerName(prop.ced_propietario)"
+                      size="small"
+                      severity="danger"
+                      [text]="true"
+                    >
+                      <lucide-angular [img]="xIcon" size="16"></lucide-angular>
+                    </p-button>
+                  </div>
                 </div>
               }
             </div>
           } @else if (!isRegisteringNewOwner) {
-            <div class="p-4 bg-gray-50 dark:bg-slate-900/50 rounded-lg border border-gray-200 dark:border-slate-700 text-center">
-              <p class="text-sm text-gray-500 dark:text-slate-400">
+            <div class="p-4 bg-surface-50 dark:bg-surface-800 rounded-lg border border-surface text-center">
+              <p class="text-sm text-muted-color">
                 No hay propietarios seleccionados
               </p>
             </div>
@@ -519,12 +606,12 @@
           @if (isRegisteringNewOwner) {
             <div
               formGroupName="propietario_nuevo"
-              class="mt-3 p-4 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-900/10"
+              class="mt-3 p-4 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-500/10/50 dark:bg-amber-900/10"
             >
               <div class="flex items-start justify-between gap-3 mb-4">
                 <div>
-                  <p class="font-bold text-gray-900 dark:text-white">Propietario nuevo</p>
-                  <p class="text-xs text-gray-500 dark:text-slate-400">
+                  <p class="font-bold text-color">Propietario nuevo</p>
+                  <p class="text-xs text-muted-color">
                     Se registra como persona al guardar la finca.
                     @if (selectedPropietarios.length === 0) {
                       Será el propietario principal.
@@ -557,7 +644,9 @@
                     maxlength="10"
                     [class.ng-invalid]="isFieldInvalid('propietario_nuevo.ced_persona')"
                   />
-                  @if (isFieldInvalid('propietario_nuevo.ced_persona')) {
+                  @if (fincaForm.get('propietario_nuevo.ced_persona')?.errors?.['taken']; as taken) {
+                    <small class="text-red-600">{{ taken }}</small>
+                  } @else if (isFieldInvalid('propietario_nuevo.ced_persona')) {
                     <small class="text-red-600">La cédula es obligatoria (máx. 10 caracteres)</small>
                   }
                 </div>
@@ -673,16 +762,17 @@
 
         <!-- Usuario administrador (solo al crear) -->
         @if (!isEditMode) {
-          <div class="col-span-2 mt-2 p-4 rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-900/50">
+          <div class="col-span-2 mt-2 p-4 rounded-lg border border-surface bg-surface-50 dark:bg-surface-800">
             <div class="flex items-start gap-3 mb-4">
               <div class="flex items-center justify-center w-10 h-10 shrink-0 rounded-full bg-gradient-to-br from-sky-400 to-blue-600">
                 <lucide-angular [img]="userIcon" [size]="18" class="text-white"></lucide-angular>
               </div>
               <div>
-                <p class="font-bold text-gray-900 dark:text-white">Usuario administrador de la finca</p>
-                <p class="text-xs text-gray-500 dark:text-slate-400">
-                  Se crea junto con la finca, con perfil Administrador de Finca. Los datos se
-                  proponen a partir del nombre y puedes editarlos. La contraseña se genera
+                <p class="font-bold text-color">Usuario administrador de la finca</p>
+                <p class="text-xs text-muted-color">
+                  Se crea junto con la finca, con perfil Administrador de Finca. Se proponen el
+                  nombre y el apellido del propietario, y el correo Admin-SIGLAS@asocabra.com con
+                  las siglas de la finca; puedes editarlos. La contraseña se genera
                   automáticamente y se muestra una sola vez al guardar.
                 </p>
               </div>
@@ -723,6 +813,7 @@
                   id="admin_email"
                   formControlName="admin_email"
                   class="w-full"
+                  placeholder="Admin-ABC@asocabra.com"
                   maxlength="100"
                   (input)="onAdminFieldEdited()"
                   [class.ng-invalid]="isFieldInvalid('admin_email')"
@@ -749,7 +840,7 @@
         
         <p-button
           type="submit"
-          [label]="isEditing ? 'Actualizar' : 'Crear'"
+          [label]="isEditMode ? 'Actualizar' : 'Crear'"
           [loading]="submitting"
         >
         </p-button>
@@ -821,22 +912,22 @@
   <ng-template #content>
     @if (createdAdmin) {
       <div class="space-y-4">
-        <p class="text-sm text-gray-700 dark:text-slate-300">
+        <p class="text-sm text-color">
           Guarda estas credenciales ahora: la contraseña no se vuelve a mostrar.
         </p>
 
-        <div class="rounded-lg border border-gray-200 dark:border-slate-700 divide-y divide-gray-200 dark:divide-slate-700">
+        <div class="rounded-lg border border-surface divide-y divide-gray-200 dark:divide-slate-700">
           <div class="flex justify-between gap-4 p-3">
-            <span class="text-sm text-gray-500 dark:text-slate-400">Usuario</span>
-            <span class="text-sm font-mono break-all text-gray-900 dark:text-white">{{ createdAdmin.email }}</span>
+            <span class="text-sm text-muted-color">Usuario</span>
+            <span class="text-sm font-mono break-all text-color">{{ createdAdmin.email }}</span>
           </div>
           <div class="flex justify-between gap-4 p-3">
-            <span class="text-sm text-gray-500 dark:text-slate-400">Contraseña</span>
-            <span class="text-sm font-mono break-all text-gray-900 dark:text-white">{{ createdAdmin.password }}</span>
+            <span class="text-sm text-muted-color">Contraseña</span>
+            <span class="text-sm font-mono break-all text-color">{{ createdAdmin.password }}</span>
           </div>
           <div class="flex justify-between gap-4 p-3">
-            <span class="text-sm text-gray-500 dark:text-slate-400">Perfil</span>
-            <span class="text-sm text-gray-900 dark:text-white">{{ createdAdmin.perfil }}</span>
+            <span class="text-sm text-muted-color">Perfil</span>
+            <span class="text-sm text-color">{{ createdAdmin.perfil }}</span>
           </div>
         </div>
 

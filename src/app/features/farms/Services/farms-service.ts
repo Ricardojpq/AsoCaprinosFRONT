@@ -76,18 +76,20 @@ export class FarmsService {
   }
 
   /**
-   * Suggested email for the farm's admin user: Admin-{farm-slug}@Asocabra.com
+   * Suggested email for the farm's admin user: Admin-{SIGLAS}@asocabra.com,
+   * built from the farm initials (ide_finca).
+   * Returns '' when there are no usable initials yet, so the field stays empty
+   * instead of proposing a placeholder the user would have to correct.
    * Must mirror FincaService::emailAdminSugerido on the backend.
    */
-  buildSuggestedAdminEmail(farmName: string): string {
-    const slug = (farmName ?? '')
+  buildSuggestedAdminEmail(farmInitials: string): string {
+    const siglas = (farmInitials ?? '')
       .normalize('NFD')
       .replace(/[̀-ͯ]/g, '')   // quitar acentos
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '');
+      .replace(/[^a-zA-Z0-9]/g, '')
+      .toUpperCase();
 
-    return `Admin-${slug || 'finca'}@Asocabra.com`;
+    return siglas ? `Admin-${siglas}@asocabra.com` : '';
   }
 
   /**

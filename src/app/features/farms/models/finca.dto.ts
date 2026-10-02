@@ -57,6 +57,8 @@ export interface PropietarioDto extends BaseEntity {
   cod_pais: number | null;
   es_externo: boolean | null;
   imagen: string | null;
+  /** Datos de la tabla propietarios_fincas cuando llega como relación de una finca. */
+  pivot?: { propietario_principal: boolean | number };
 }
 
 /**
@@ -66,6 +68,8 @@ export interface PropietarioFincaDto {
   ced_propietario: string;
   propietario_principal: boolean;
   nombre_completo?: string; // Nombre completo del propietario (solo para UI)
+  nom_persona?: string; // Solo para UI: propone el nombre del usuario administrador
+  ape_persona?: string; // Solo para UI: propone el apellido del usuario administrador
 }
 
 /**
@@ -142,9 +146,9 @@ export interface FincaDto extends BaseEntity {
  */
 export interface CreateFincaDto {
   cod_empresa: number;
-  cod_municipio: number;
+  cod_municipio: number | null;
   cod_estado: number;
-  cod_ciudad: number;
+  cod_ciudad: number | null;
   ide_finca: string;
   direccion: string;
   nomb_finca: string;
@@ -214,9 +218,9 @@ export interface CreateFincaResponseDto {
  */
 export interface UpdateFincaDto {
   cod_empresa?: number;
-  cod_municipio?: number;
+  cod_municipio?: number | null;
   cod_estado?: number;
-  cod_ciudad?: number;
+  cod_ciudad?: number | null;
   ide_finca?: string;
   direccion?: string;
   nomb_finca?: string;

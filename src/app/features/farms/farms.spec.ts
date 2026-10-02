@@ -23,7 +23,7 @@ describe('Farms', () => {
     farmsService.searchFarms$.and.returnValue(of({ data: [], total: 0 } as any));
     farmsService.getStatusOptions.and.returnValue([]);
     farmsService.getBreederTypeOptions.and.returnValue([]);
-    farmsService.buildSuggestedAdminEmail.and.returnValue('Admin-finca@Asocabra.com');
+    farmsService.buildSuggestedAdminEmail.and.returnValue('Admin-ABC@asocabra.com');
 
     politicalDivisionService = jasmine.createSpyObj('PoliticalDivisionService', [
       'getAllCountries', 'getStatesByCountry', 'getMunicipalitiesByState', 'getParishesByMunicipality', 'getCitiesByMunicipality'

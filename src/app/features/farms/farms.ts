@@ -1,6 +1,6 @@
 import { Component, OnInit, ViewChild, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { BehaviorSubject, Subject } from 'rxjs';
+import { BehaviorSubject, Subject, merge } from 'rxjs';
 import {
   takeUntil,
   debounceTime,
@@ -21,6 +21,7 @@ import {
   UpdateFincaDto,
   FincaQueryParams,
   PropietarioFincaDto,
+  PropietarioDto,
   UsuarioAdminCreadoDto,
 } from './models/finca.dto';
 import { PoliticalDivisionService } from '../political-division/Services/political-division-service';
@@ -55,6 +56,7 @@ import { FarmSystemTypeEnum } from '../../core/enums/farm-system-type.enum';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { TooltipModule } from 'primeng/tooltip';
+import { Popover, PopoverModule } from 'primeng/popover';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { MembersTable, SocioSelectionDto } from './components/members-table/members-table';
@@ -84,6 +86,7 @@ import { MembersTable, SocioSelectionDto } from './components/members-table/memb
     IconFieldModule,
     InputIconModule,
     TooltipModule,
+    PopoverModule,
     InputGroupModule,
     InputGroupAddonModule,
     DatePickerModule,
@@ -126,6 +129,8 @@ export class Farms implements OnInit, OnDestroy {
   filters: Partial<FincaQueryParams> = {};
   globalFilterValue = '';
   @ViewChild('dt') dt!: Table;
+  @ViewChild('ownersPopover') ownersPopover?: Popover;
+  ownersFinca: FincaDto | null = null;
 
   // Data properties
   farms: FincaDto[] = [];
@@ -137,7 +142,6 @@ export class Farms implements OnInit, OnDestroy {
   selectedFincas: FincaDto[] = [];
   deleteFarmDialog = false;
   submitting = false;
-  isEditing = false;
 
   // Options for dropdowns
   paises: any[] = [];
@@ -208,12 +212,12 @@ export class Farms implements OnInit, OnDestroy {
 
       // Campos opcionales de ubicación
       cod_municipio: [null],
-      cod_estado: [null],
+      cod_estado: [null, [Validators.required]],
       cod_ciudad: [null],
-      cod_pais: [null],
+      cod_pais: [null, [Validators.required]],
 
       // Campos opcionales de identificación
-      ide_finca: ['', [Validators.maxLength(3)]],
+      ide_finca: ['', [Validators.maxLength(10), Validators.pattern(/^[A-Za-z0-9]*$/)]],
       tlf: ['', [Validators.maxLength(12)]],
       rif: ['', [Validators.maxLength(15)]],
 
@@ -275,14 +279,14 @@ export class Farms implements OnInit, OnDestroy {
       }),
 
       // Usuario Administrador de Finca (solo al crear)
-      admin_nombre: ['Admin', [Validators.maxLength(100)]],
+      admin_nombre: ['', [Validators.maxLength(100)]],
       admin_apellido: ['', [Validators.maxLength(100)]],
       admin_email: ['', [Validators.email, Validators.maxLength(100)]],
     });
 
     this.fincaForm.get('propietario_nuevo')?.disable();
 
-    this.watchFarmNameForAdminDefaults();
+    this.watchAdminDefaults();
   }
 
   /**
@@ -306,34 +310,76 @@ export class Farms implements OnInit, OnDestroy {
       email_persona: '',
     });
     newOwner?.disable();
+    this.refreshAdminSuggestions();
   }
 
   /**
-   * Keeps the admin user fields in sync with the farm name while creating,
-   * until the user edits them by hand.
+   * Keeps the admin user fields in sync while creating, until the user edits
+   * them by hand: the name and surname come from the owner and the email from
+   * the farm initials.
    */
-  private watchFarmNameForAdminDefaults() {
-    this.fincaForm
-      .get('nomb_finca')
-      ?.valueChanges.pipe(takeUntil(this.destroy$))
-      .subscribe((farmName: string) => {
-        if (this.isEditMode || this.adminFieldsTouchedByUser) {
-          return;
-        }
-
-        this.fincaForm.patchValue(
-          {
-            admin_email: this.farmsService.buildSuggestedAdminEmail(farmName),
-            admin_apellido: farmName ?? '',
-          },
-          { emitEvent: false }
-        );
-      });
+  private watchAdminDefaults() {
+    merge(
+      this.fincaForm.get('ide_finca')!.valueChanges,
+      this.fincaForm.get('propietario_nuevo')!.valueChanges
+    )
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => this.refreshAdminSuggestions());
   }
 
   /**
-   * Called from the template when the user edits an admin field, so the farm
-   * name stops overwriting it.
+   * Suggests the admin user: name and surname of the main owner, and
+   * Admin-{siglas}@asocabra.com as email. Leaves the fields alone while
+   * editing a farm or once the user has typed in them.
+   */
+  private refreshAdminSuggestions() {
+    if (this.isEditMode || this.adminFieldsTouchedByUser) {
+      return;
+    }
+
+    const owner = this.getAdminSourceOwner();
+    const siglas = this.fincaForm.get('ide_finca')?.value ?? '';
+
+    this.fincaForm.patchValue(
+      {
+        admin_nombre: owner?.nom ?? '',
+        admin_apellido: owner?.ape ?? '',
+        admin_email: this.farmsService.buildSuggestedAdminEmail(siglas),
+      },
+      { emitEvent: false }
+    );
+  }
+
+  /**
+   * Owner the admin name is taken from: the main one of the selected list, or
+   * the one being registered as a new owner.
+   */
+  private getAdminSourceOwner(): { nom: string; ape: string } | null {
+    const principal =
+      this.selectedPropietarios.find(p => p.propietario_principal) ??
+      this.selectedPropietarios[0];
+
+    if (principal?.nom_persona || principal?.ape_persona) {
+      return { nom: principal.nom_persona ?? '', ape: principal.ape_persona ?? '' };
+    }
+
+    const nuevo = this.fincaForm.get('propietario_nuevo');
+
+    if (nuevo?.enabled) {
+      const nom = (nuevo.get('nom_persona')?.value ?? '').trim();
+      const ape = (nuevo.get('ape_persona')?.value ?? '').trim();
+
+      if (nom || ape) {
+        return { nom, ape };
+      }
+    }
+
+    return null;
+  }
+
+  /**
+   * Called from the template when the user edits an admin field, so the owner
+   * and the farm initials stop overwriting it.
    */
   onAdminFieldEdited() {
     this.adminFieldsTouchedByUser = true;
@@ -478,8 +524,8 @@ export class Farms implements OnInit, OnDestroy {
       ced_propietario: '',
       cel_propietrio: '',
       email_propietario: '',
-      fec_inicio: new Date().toISOString().split('T')[0],
-      fec_actualizacion: '',
+      fec_inicio: new Date(),
+      fec_actualizacion: new Date(),
       hierro: '',
       tipo_ganaderia: '',
       tipo_sistema: '',
@@ -502,7 +548,7 @@ export class Farms implements OnInit, OnDestroy {
       id_criador: '',
       imagen: '',
       estatus_finca: 'A',
-      admin_nombre: 'Admin',
+      admin_nombre: '',
       admin_apellido: '',
       admin_email: '',
     });
@@ -548,8 +594,8 @@ export class Farms implements OnInit, OnDestroy {
       ced_propietario: farm.ced_propietario,
       cel_propietrio: farm.cel_propietrio,
       email_propietario: farm.email_propietario,
-      fec_inicio: farm.fec_inicio?.split('T')[0],
-      fec_actualizacion: farm.fec_actualizacion?.split('T')[0],
+      fec_inicio: this.toLocalDate(farm.fec_inicio),
+      fec_actualizacion: this.toLocalDate(farm.fec_actualizacion),
       hierro: farm.hierro,
       tipo_ganaderia: farm.tipo_ganaderia,
       tipo_sistema: farm.tipo_sistema,
@@ -574,13 +620,21 @@ export class Farms implements OnInit, OnDestroy {
       estatus_finca: farm.estatus_finca,
     });
 
+    // Los selects dependientes se habilitan a medida que llegan sus opciones
+    this.fincaForm.get('cod_estado')?.disable();
+    this.fincaForm.get('cod_municipio')?.disable();
+    this.fincaForm.get('cod_ciudad')?.disable();
+
+    this.loadGeographicData();
     this.loadGeographicDataForEditFarm(farm);
 
     if (farm.propietarios && farm.propietarios.length > 0) {
       this.selectedPropietarios = farm.propietarios.map(persona => ({
         ced_propietario: persona.ced_persona,
         propietario_principal: false, // Se actualizará desde la tabla pivote
-        nombre_completo: `${persona.nom_persona} ${persona.ape_persona}`
+        nombre_completo: `${persona.nom_persona} ${persona.ape_persona}`,
+        nom_persona: persona.nom_persona,
+        ape_persona: persona.ape_persona
       }));
 
       farm.propietarios.forEach(persona => {
@@ -599,6 +653,17 @@ export class Farms implements OnInit, OnDestroy {
     this.isEditMode = true;
     this.fincaDialog = true;
     this.submitted = false;
+  }
+
+  /**
+   * The API sends date-only columns as 'YYYY-MM-DD'. p-datePicker cannot parse
+   * that with dateFormat dd/mm/yy and shows the field empty, so it needs a
+   * Date. Built from the parts, not new Date(string), which reads it as UTC
+   * midnight and in Venezuela (UTC-4) would show the previous day.
+   */
+  private toLocalDate(value: string | null | undefined): Date | null {
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? '');
+    return match ? new Date(+match[1], +match[2] - 1, +match[3]) : null;
   }
 
   deleteFarm(farm: FincaDto) {
@@ -734,11 +799,21 @@ export class Farms implements OnInit, OnDestroy {
   /**
    * Obtiene el mensaje de error para un campo específico
    */
+  private readonly fieldLabels: Record<string, string> = {
+    nomb_finca: 'Nombre de finca',
+    cod_pais: 'País',
+    cod_estado: 'Estado',
+    direccion: 'Dirección',
+    fec_inicio: 'Fecha de inicio',
+    fec_actualizacion: 'Fecha de actualización',
+    estatus_finca: 'Estatus',
+  };
+
   getFieldError(fieldName: string): string {
     const field = this.fincaForm.get(fieldName);
     if (field?.errors) {
       if (field.errors['required']) {
-        return `${fieldName} es requerido`;
+        return `${this.fieldLabels[fieldName] ?? fieldName} es obligatorio`;
       }
       if (field.errors['maxlength']) {
         return `${fieldName} excede la longitud máxima`;
@@ -788,9 +863,17 @@ export class Farms implements OnInit, OnDestroy {
 
     this.loading = true;
     const formValue = this.fincaForm.value;
+    // Municipio y ciudad son opcionales y pueden quedar deshabilitados: se envían siempre
+    // para que al vaciarlos la API también los borre.
+    const { cod_municipio, cod_ciudad } = this.fincaForm.getRawValue();
 
     // Los campos del usuario admin solo aplican al crear
-    const { admin_nombre, admin_apellido, admin_email, ...fincaValue } = formValue;
+    const { admin_nombre, admin_apellido, admin_email, ...restoFinca } = formValue;
+    const fincaValue = {
+      ...restoFinca,
+      cod_municipio: cod_municipio ?? null,
+      cod_ciudad: cod_ciudad ?? null,
+    };
 
     if (this.isEditMode) {
       // Update
@@ -833,10 +916,11 @@ export class Farms implements OnInit, OnDestroy {
           error: (error: any) => {
             console.error('Error updating farm:', error);
             this.loading = false;
+            this.flagTakenOwnerCedula(error);
             this.messageService.add({
               severity: 'error',
               summary: 'Error',
-              detail: error.error?.message || 'Error al actualizar la finca',
+              detail: this.getApiErrorMessage(error, 'Error al actualizar la finca'),
               life: 5000,
             });
           },
@@ -874,15 +958,40 @@ export class Farms implements OnInit, OnDestroy {
         error: (error: any) => {
           console.error('Error creating farm:', error);
           this.loading = false;
+          this.flagTakenOwnerCedula(error);
           this.messageService.add({
             severity: 'error',
             summary: 'Error',
-            detail: error.error?.message || 'Error al crear la finca',
+            detail: this.getApiErrorMessage(error, 'Error al crear la finca'),
             life: 5000,
           });
         },
       });
     }
+  }
+
+  /**
+   * On a 422 the useful text is the first validation error (e.g. "Solo puede
+   * haber un propietario principal"), not the generic "Datos de entrada inválidos".
+   */
+  /** "Registrar nuevo" con una cédula que ya es de otra persona: el aviso queda también junto al campo. */
+  private flagTakenOwnerCedula(error: any): void {
+    const message = this.apiFieldErrors(error)['propietario_nuevo.ced_persona']?.[0];
+    const control = this.fincaForm.get('propietario_nuevo.ced_persona');
+    if (typeof message === 'string' && control) {
+      control.setErrors({ ...(control.errors ?? {}), taken: message });
+      control.markAsTouched();
+    }
+  }
+
+  private getApiErrorMessage(error: any, fallback: string): string {
+    const first = Object.values(this.apiFieldErrors(error)).flat()[0];
+    return (typeof first === 'string' && first) || error?.error?.message || error?.message || fallback;
+  }
+
+  /** El errorInterceptor entrega un AppError (ValidationError.fieldErrors), no el HttpErrorResponse. */
+  private apiFieldErrors(error: any): Record<string, string[]> {
+    return error?.fieldErrors ?? error?.original?.error?.errors ?? error?.error?.errors ?? {};
   }
 
   getStatusClass(status: string): string {
@@ -989,6 +1098,7 @@ export class Farms implements OnInit, OnDestroy {
     } else {
       this.municipios = [];
       this.ciudades = [];
+      this.fincaForm.patchValue({ cod_municipio: null, cod_ciudad: null });
       this.fincaForm.get('cod_municipio')?.disable();
       this.fincaForm.get('cod_ciudad')?.disable();
     }
@@ -1036,6 +1146,7 @@ export class Farms implements OnInit, OnDestroy {
       }
     } else {
       this.ciudades = [];
+      this.fincaForm.patchValue({ cod_ciudad: null });
       this.fincaForm.get('cod_ciudad')?.disable();
     }
   }
@@ -1113,8 +1224,45 @@ export class Farms implements OnInit, OnDestroy {
         ced_propietario: principal.ced_propietario
       });
     }
+
+    this.refreshAdminSuggestions();
     
     // El modal se cierra automáticamente en members-table
+  }
+
+  /**
+   * An owner can be removed as long as the farm keeps at least one: another
+   * one from the list or the new owner being registered.
+   */
+  canRemoveOwner(): boolean {
+    return this.selectedPropietarios.length > 1 || this.isRegisteringNewOwner;
+  }
+
+  removeOwner(cedula: string) {
+    if (!this.canRemoveOwner()) {
+      return;
+    }
+
+    const removed = this.selectedPropietarios.find(p => p.ced_propietario === cedula);
+    this.selectedPropietarios = this.selectedPropietarios.filter(p => p.ced_propietario !== cedula);
+    this.propietariosMap.delete(cedula);
+
+    // Si se quitó al principal, pasa a serlo el primero que queda. Si no queda
+    // ninguno de la lista, el propietario nuevo será el principal al guardar.
+    if (removed?.propietario_principal && this.selectedPropietarios.length > 0) {
+      this.setPrincipalOwner(this.selectedPropietarios[0].ced_propietario);
+      return;
+    }
+
+    this.refreshAdminSuggestions();
+  }
+
+  setPrincipalOwner(cedula: string) {
+    this.selectedPropietarios = this.selectedPropietarios.map(p => ({
+      ...p,
+      propietario_principal: p.ced_propietario === cedula,
+    }));
+    this.refreshAdminSuggestions();
   }
 
   /**
@@ -1127,6 +1275,20 @@ export class Farms implements OnInit, OnDestroy {
   /**
    * Obtiene el nombre del propietario principal de una finca
    */
+  /** Abre la lista de socios de la finca sin entrar al modal de edición. */
+  showOwners(event: Event, finca: FincaDto): void {
+    this.ownersFinca = finca;
+    this.ownersPopover?.toggle(event);
+  }
+
+  isMainOwner(propietario: PropietarioDto): boolean {
+    return !!propietario.pivot?.propietario_principal;
+  }
+
+  ownerPhone(propietario: PropietarioDto): string | null {
+    return propietario.cel_persona || propietario.tlf_persona || null;
+  }
+
   getMainOwner(finca: FincaDto): string {
     if (!finca.propietarios || finca.propietarios.length === 0) {
       return 'Sin propietario';
