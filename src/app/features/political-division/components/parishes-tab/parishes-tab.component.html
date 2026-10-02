@@ -104,8 +104,8 @@
           <span
             class="text-xs px-2 py-1 rounded-full"
             [ngClass]="{
-              'bg-green-100 text-green-800': parish.is_active,
-              'bg-red-100 text-red-800': !parish.is_active
+              'bg-green-500/15 text-green-700 dark:text-green-300': parish.is_active,
+              'bg-red-500/15 text-red-700 dark:text-red-300': !parish.is_active
             }"
           >
             {{ parish.is_active ? "Activo" : "Inactivo" }}
@@ -150,8 +150,8 @@
       <tr>
         <td colspan="5" class="text-center py-8">
           <div class="flex flex-col items-center gap-3">
-            <i class="pi pi-home text-4xl text-gray-400"></i>
-            <span class="text-gray-500">No se encontraron parroquias</span>
+            <i class="pi pi-home text-4xl text-muted-color"></i>
+            <span class="text-muted-color">No se encontraron parroquias</span>
             @if (canCreate) {
             <p-button
               label="Crear primera parroquia"
@@ -183,7 +183,7 @@
         <div class="field">
           <label
             for="cod_parroquia"
-            class="block text-sm font-medium text-gray-700 mb-2"
+            class="block text-sm font-medium text-color mb-2"
           >
             Código de la Parroquia *
           </label>
@@ -208,7 +208,7 @@
         <div class="field">
           <label
             for="nom_parroquia"
-            class="block text-sm font-medium text-gray-700 mb-2"
+            class="block text-sm font-medium text-color mb-2"
           >
             Nombre de la Parroquia *
           </label>
@@ -235,13 +235,16 @@
         <div class="field">
           <label
             for="cod_pais"
-            class="block text-sm font-medium text-gray-700 mb-2"
+            class="block text-sm font-medium text-color mb-2"
           >
             País *
           </label>
           <p-select
             id="cod_pais"
             [options]="countryOptions"
+            [filter]="true"
+            filterBy="label"
+            emptyFilterMessage="Sin resultados"
             formControlName="cod_pais"
             optionLabel="label"
             optionValue="value"
@@ -262,13 +265,16 @@
         <div class="field">
           <label
             for="cod_estado"
-            class="block text-sm font-medium text-gray-700 mb-2"
+            class="block text-sm font-medium text-color mb-2"
           >
             Estado *
           </label>
           <p-select
             id="cod_estado"
             [options]="stateOptions"
+            [filter]="true"
+            filterBy="label"
+            emptyFilterMessage="Sin resultados"
             formControlName="cod_estado"
             optionLabel="label"
             optionValue="value"
@@ -295,13 +301,16 @@
       <div class="field mb-6">
         <label
           for="cod_municipio"
-          class="block text-sm font-medium text-gray-700 mb-2"
+          class="block text-sm font-medium text-color mb-2"
         >
           Municipio *
         </label>
         <p-select
           id="cod_municipio"
           [options]="municipalityOptions"
+          [filter]="true"
+          filterBy="label"
+          emptyFilterMessage="Sin resultados"
           formControlName="cod_municipio"
           optionLabel="label"
           optionValue="value"

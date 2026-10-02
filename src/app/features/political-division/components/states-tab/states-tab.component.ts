@@ -117,7 +117,7 @@ export class StatesTabComponent extends BaseComponent implements OnInit, OnChang
     this.stateForm = this.fb.group({
       cod_estado: ['', [Validators.required, Validators.min(1)]],
       nom_estado: ['', [Validators.required, Validators.maxLength(100)]],
-      siglas_estado: ['', [Validators.maxLength(10)]],
+      siglas_estado: ['', [Validators.maxLength(3)]],
       cod_pais: ['', [Validators.required]],
       capital_estado: ['', [Validators.maxLength(50)]],
     });
@@ -257,13 +257,22 @@ export class StatesTabComponent extends BaseComponent implements OnInit, OnChang
     return !!(field && field.invalid && field.touched);
   }
 
+  private readonly fieldLabels: Record<string, string> = {
+    cod_estado: 'código',
+    nom_estado: 'nombre',
+    siglas_estado: 'siglas',
+    capital_estado: 'capital',
+    cod_pais: 'país',
+  };
+
   getFieldError(fieldName: string): string {
     const field = this.stateForm.get(fieldName);
+    const label = this.fieldLabels[fieldName] ?? fieldName;
     if (field && field.errors && field.touched) {
-      if (field.errors['required']) return `${fieldName} es requerido`;
+      if (field.errors['required']) return `El campo ${label} es obligatorio`;
       if (field.errors['maxlength'])
-        return `${fieldName} excede la longitud máxima`;
-      if (field.errors['min']) return `${fieldName} debe ser mayor a 0`;
+        return `El campo ${label} admite máximo ${field.errors['maxlength'].requiredLength} caracteres`;
+      if (field.errors['min']) return `El campo ${label} debe ser mayor a 0`;
     }
     return '';
   }
