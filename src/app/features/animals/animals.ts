@@ -17,6 +17,7 @@ import { AnimalSelectionTable } from './components/animal-selection-table/animal
 import { AnimalToolbarComponent } from './components/animal-toolbar/animal-toolbar.component';
 import { AnimalFiltersComponent } from './components/animal-filters/animal-filters.component';
 import { FarmsTableComponent } from './components/farms-table/farms-table.component';
+import { AnimalDetailDialogComponent } from './components/animal-detail-dialog/animal-detail-dialog.component';
 import { AnimalDto, AnimalCreateDto, AnimalUpdateDto } from './models';
 import { CatalogOptions } from './models/interfaces';
 import { AnimalsService } from './services/animals-service';
@@ -41,7 +42,8 @@ import { environment } from '../../../environments/environment';
        AnimalFormComponent,
        FarmsTableComponent,
        AnimalSelectionTable,
-       AnimalFiltersComponent
+       AnimalFiltersComponent,
+       AnimalDetailDialogComponent
 ],
 })
 export class Animals implements OnInit, OnDestroy, CanComponentDeactivate {
@@ -70,6 +72,10 @@ export class Animals implements OnInit, OnDestroy, CanComponentDeactivate {
   selectedFincaPropietario: FincaDto | null = null;
   selectedPadre: AnimalDto | null = null;
   selectedMadre: AnimalDto | null = null;
+
+  // Ficha de consulta
+  showDetailDialog = false;
+  detailAnimal: AnimalDto | null = null;
 
   get dialogVisible(): boolean {
     return this.state.dialogVisible();
@@ -287,17 +293,31 @@ export class Animals implements OnInit, OnDestroy, CanComponentDeactivate {
     if (!this.state.catalogOptions()) {
       this.loadCatalogs();
     }
+    this.selectedFincaCriador = null;
     this.state.openNewDialog();
   }
 
   /**
    * Abre el diálogo para editar un animal
    */
+  onViewAnimal(animal: AnimalDto): void {
+    this.detailAnimal = animal;
+    this.showDetailDialog = true;
+  }
+
+  /** Se edita la fila del listado, que trae criador y propietario ya armados para el formulario. */
+  onEditFromDetail(): void {
+    if (this.detailAnimal) {
+      this.onEditAnimal(this.detailAnimal);
+    }
+  }
+
   onEditAnimal(animal: AnimalDto): void {
     // Cargar catálogos si no están cargados
     if (!this.state.catalogOptions()) {
       this.loadCatalogs();
     }
+    this.selectedFincaCriador = null;
     this.state.openEditDialog(animal);
   }
 
@@ -359,7 +379,6 @@ export class Animals implements OnInit, OnDestroy, CanComponentDeactivate {
    * Crea un nuevo animal
    */
   private createAnimal(animalData: AnimalCreateDto): void {
-    console.log('Enviando datos al backend:', animalData);
     
     this.animalsService
       .addAnimal$(animalData)

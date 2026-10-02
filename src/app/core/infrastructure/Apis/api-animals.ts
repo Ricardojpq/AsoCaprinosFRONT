@@ -13,11 +13,19 @@ export class ApiAnimals {
     return `${baseUrl}${environment.apiPrefix}/${environment.apiVersion}/animals/${cod_finca}/${cod_animal}`;
   }
 
+  static GetAnimalFicha(baseUrl: string, cod_finca: number | string, cod_animal: string) {
+    return `${baseUrl}${environment.apiPrefix}/${environment.apiVersion}/animals/${cod_finca}/${encodeURIComponent(cod_animal)}/ficha`;
+  }
+
   static UpdateAnimal(baseUrl: string, cod_finca: string, cod_animal: string) {
     return `${baseUrl}${environment.apiPrefix}/${environment.apiVersion}/animals/${cod_finca}/${cod_animal}`;
   }
 
   static DeleteAnimal(baseUrl: string, cod_finca: string, cod_animal: string) {
     return `${baseUrl}${environment.apiPrefix}/${environment.apiVersion}/animals/${cod_finca}/${cod_animal}`;
+  }
+
+  static GetAnimalStats(baseUrl: string) {
+    return `${baseUrl}${environment.apiPrefix}/${environment.apiVersion}/animals/stats`;
   }
 } 

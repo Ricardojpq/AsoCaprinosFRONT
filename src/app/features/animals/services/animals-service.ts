@@ -7,9 +7,11 @@ import { ApiAnimals } from '@core/infrastructure/Apis/api-animals';
 import { environment } from '@environments/environment';
 import { LaravelApiResponse, LaravelSingleItemResponse, LaravelPaginationResponse } from '../../../core/models/DTOs';
 import { AuthService } from '@features/auth/services/auth.service';
+import { FarmContextService } from '@core/services/farm-context.service';
 import { AnimalCreateDto } from '@features/animals/models/DTOs/animal-create';
 import { AnimalUpdateDto } from '@features/animals/models/DTOs/animal-update';
 import { AnimalDto } from '@features/animals/models/DTOs/animal';
+import { AnimalFichaDto } from '@features/animals/models/DTOs/animal-ficha';
 import { AnimalSexEnum } from '@core/enums/animal-sex-enum';
 import { AnimalOriginEnum } from '@core/enums/animal-origin-enum';
 import { AnimalStatusEnum } from '@core/enums/animal-status-enum';
@@ -36,6 +38,7 @@ export interface AnimalQueryParams {
 export class AnimalsService {
   private animalsURL: string = environment.apiUrl;
   private authService = inject(AuthService);
+  private farmContext = inject(FarmContextService);
   private user$ = toObservable(this.authService.user);
 
   constructor(private httpClient: HttpClient) {}
@@ -194,6 +197,20 @@ export class AnimalsService {
     }
   }
 
+  /** Ficha de consulta (solo lectura): catálogos resueltos, padres, estados vigentes y partos. */
+  getAnimalFicha$(cod_finca: number | string, cod_animal: string): Observable<AnimalFichaDto> {
+    const uri = ApiAnimals.GetAnimalFicha(this.animalsURL, cod_finca, cod_animal);
+    return this.httpClient.get<LaravelSingleItemResponse<AnimalFichaDto>>(uri).pipe(
+      map(res => {
+        if (res.status === 'success' && res.data) {
+          return res.data;
+        }
+        throw new Error('Respuesta inválida del servidor');
+      }),
+      catchError(this.handleError)
+    );
+  }
+
   updateAnimal$(cod_finca: string, cod_animal: string, data: AnimalUpdateDto): Observable<AnimalDto> {
     try {
       const uri = ApiAnimals.UpdateAnimal(this.animalsURL, cod_finca, cod_animal);
@@ -322,8 +339,16 @@ export class AnimalsService {
     ];
   }
 
-  getAnimalStats$(): Observable<any> {
-    return this.httpClient.get<any>(`${this.animalsURL}/api/v1/animals/stats`)
+  /**
+   * Estadísticas del rebaño. Por defecto van acotadas a la finca activa del
+   * selector; `allFarms` omite el parámetro y devuelve el agregado de todo lo
+   * que el usuario puede ver (solo el SuperAdmin ve el sistema completo).
+   */
+  getAnimalStats$(allFarms = false): Observable<any> {
+    const base = ApiAnimals.GetAnimalStats(this.animalsURL);
+    const uri = allFarms ? base : this.farmContext.appendFarmToUrl(base);
+
+    return this.httpClient.get<any>(uri)
       .pipe(
         catchError(this.handleError)
       );
