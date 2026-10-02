@@ -8,6 +8,7 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
 import { TabsModule } from 'primeng/tabs';
 import { DatePickerModule } from 'primeng/datepicker';
+import { TextareaModule } from 'primeng/textarea';
 import { MessageService } from 'primeng/api';
 
 import { AnimalDto } from '../../models/DTOs/animal';
@@ -15,6 +16,7 @@ import { AnimalCreateDto } from '../../models/DTOs/animal-create';
 import { AnimalUpdateDto } from '../../models/DTOs/animal-update';
 import { CatalogOptions } from '../../models/interfaces/catalog-options.interface';
 import { FincaDto } from '../../../farms/models/finca.dto';
+import { FarmsService } from '../../../farms/Services/farms-service';
 import { FarmContextService } from '../../../../core/services/farm-context.service';
 
 @Component({
@@ -28,6 +30,7 @@ import { FarmContextService } from '../../../../core/services/farm-context.servi
     InputNumberModule,
     SelectModule,
     DatePickerModule,
+    TextareaModule,
     TabsModule,
   ],
   templateUrl: './animal-form.component.html',
@@ -36,6 +39,7 @@ import { FarmContextService } from '../../../../core/services/farm-context.servi
 export class AnimalFormComponent implements OnInit {
   private fb = inject(FormBuilder);
   private fincaContextService = inject(FarmContextService);
+  private farmsService = inject(FarmsService);
 
   // Inputs
   readonly animal = input<AnimalDto | null>(null);
@@ -43,6 +47,7 @@ export class AnimalFormComponent implements OnInit {
   readonly catalogOptions = input<CatalogOptions | null>(null);
   readonly selectedPadre = input<AnimalDto | null>(null);
   readonly selectedMadre = input<AnimalDto | null>(null);
+  readonly selectedBreederFarm = input<FincaDto | null>(null);
 
   // Outputs
   readonly onSave = output<AnimalCreateDto | AnimalUpdateDto>();
@@ -73,17 +78,6 @@ export class AnimalFormComponent implements OnInit {
       }
     });
 
-    // Effect para monitorear catálogos
-    effect(() => {
-      const catalogs = this.catalogOptions();
-      console.log('📋 Catálogos actualizados:', catalogs);
-      if (catalogs) {
-        console.log('  - Colors:', catalogs.colors);
-        console.log('  - Hair Types:', catalogs.hairTypes);
-        console.log('  - Breeds:', catalogs.breeds);
-      }
-    });
-
     // Effect para actualizar padre seleccionado
     effect(() => {
       const padre = this.selectedPadre();
@@ -108,6 +102,19 @@ export class AnimalFormComponent implements OnInit {
       }
     });
 
+    // Effect para actualizar la finca criadora seleccionada
+    effect(() => {
+      const breederFarm = this.selectedBreederFarm();
+      if (breederFarm) {
+        this.animalForm.patchValue({
+          cod_criador: breederFarm.cod_finca,
+          nombre_criador: breederFarm.nomb_finca,
+          criador_externo: '',
+          nomb_criador_externo: ''
+        });
+      }
+    });
+
     // Sincronizar cod_finca_actual con cod_finca.
     // takeUntilDestroyed evita memory leak al destruir el componente.
     // emitEvent: false evita disparar valueChanges del campo sincronizado (flujos circulares).
@@ -117,6 +124,15 @@ export class AnimalFormComponent implements OnInit {
         if (codFinca && !this.animalForm.get('cod_finca_actual')?.value) {
           this.animalForm.patchValue({ cod_finca_actual: codFinca }, { emitEvent: false });
         }
+      });
+
+    // El nombre de la finca criadora es obligatorio cuando se escriben las siglas de un criador externo.
+    this.animalForm.get('criador_externo')?.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(siglas => {
+        const nombre = this.animalForm.get('nomb_criador_externo');
+        nombre?.setValidators(siglas?.trim() ? [Validators.required] : []);
+        nombre?.updateValueAndValidity({ emitEvent: false });
       });
   }
 
@@ -162,6 +178,9 @@ export class AnimalFormComponent implements OnInit {
 
       // === FINCAS ===
       cod_finca_actual: [this.fincaContextService.getSelectedFarm(), [Validators.required]],
+      cod_criador: [null],
+      criador_externo: [''],
+      nomb_criador_externo: ['', [Validators.maxLength(100)]],
       siglas_criador: [''],
       nombre_criador: [''],
       siglas_propietario: [''],
@@ -207,7 +226,9 @@ export class AnimalFormComponent implements OnInit {
       // === COMPOSICIÓN RACIAL ===
       codigo_aso: [''],
       p_sangre: [''],
-      porcen_sangre: [{ value: 0, disabled: true }, [Validators.min(0), Validators.max(100)]],
+      porcen_sangre: [0, [Validators.min(0), Validators.max(100)]],
+      nomb_sangre: ['', [Validators.maxLength(100)]],
+      nro_registro_cla: ['', [Validators.maxLength(20)]],
 
       // === INFORMACIÓN ADICIONAL ===
       info_orejas: ['', [Validators.maxLength(200)]],
@@ -242,6 +263,7 @@ export class AnimalFormComponent implements OnInit {
       cod_corral: animal.cod_corral,
       origen: animal.origen,
       cod_finca_actual: animal.cod_finca_actual,
+      cod_criador: animal.cod_criador,
       cod_finca_padre: animal.cod_finca_padre,
       cod_padre: animal.cod_padre,
       cod_finca_madre: animal.cod_finca_madre,
@@ -258,6 +280,8 @@ export class AnimalFormComponent implements OnInit {
       codigo_aso: animal.codigo_aso,
       p_sangre: animal.p_sangre,
       porcen_sangre: animal.porcen_sangre,
+      nomb_sangre: animal.nomb_sangre,
+      nro_registro_cla: animal.nro_registro_cla,
       info_orejas: animal.info_orejas,
       info_cuernos: animal.info_cuernos,
       tipo_registro: animal.tipo_registro,
@@ -266,9 +290,42 @@ export class AnimalFormComponent implements OnInit {
       observac: animal.observac
     });
 
+    this.loadBreederFarmName(animal);
+
     // Deshabilitar campos que no se pueden editar
     this.animalForm.get('cod_finca')?.disable();
     this.animalForm.get('cod_animal')?.disable();
+  }
+
+  /**
+   * Resuelve el criador para mostrarlo en el formulario: la finca enlazada en cod_criador
+   * o, cuando el criador es externo, sus siglas (criador_externo) y el nombre de su finca.
+   */
+  private loadBreederFarmName(animal: AnimalDto): void {
+    const breederFarmId = animal.cod_criador;
+
+    if (!breederFarmId) {
+      this.animalForm.patchValue({
+        nombre_criador: '',
+        criador_externo: animal.criador_externo ?? '',
+        nomb_criador_externo: animal.nomb_criador_externo ?? ''
+      });
+      return;
+    }
+
+    const criador = animal.criador;
+    if (criador?.nomb_finca && Number(criador.cod_finca) === Number(breederFarmId)) {
+      this.animalForm.patchValue({ nombre_criador: criador.nomb_finca });
+      return;
+    }
+
+    this.farmsService
+      .getFarm$(breederFarmId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (finca) => this.animalForm.patchValue({ nombre_criador: finca.nomb_finca }),
+        error: () => this.animalForm.patchValue({ nombre_criador: `Finca ${breederFarmId}` })
+      });
   }
 
   /**
@@ -324,15 +381,12 @@ export class AnimalFormComponent implements OnInit {
     }
 
     const formValue = this.animalForm.getRawValue();
-    console.log('Valores del formulario:', formValue);
-    
+
     if (this.isEditMode()) {
       const updateDto: AnimalUpdateDto = this.buildUpdateDto(formValue);
-      console.log('DTO de actualización:', updateDto);
       this.onSave.emit(updateDto);
     } else {
       const createDto: AnimalCreateDto = this.buildCreateDto(formValue);
-      console.log('DTO de creación:', createDto);
       this.onSave.emit(createDto);
     }
   }
@@ -383,6 +437,18 @@ export class AnimalFormComponent implements OnInit {
     if (formValue.cod_madre) dto.cod_madre = formValue.cod_madre;
     if (formValue.cod_corral) dto.cod_corral = formValue.cod_corral;
     if (formValue.origen) dto.origen = formValue.origen;
+    if (formValue.cod_criador) {
+      dto.cod_criador = formValue.cod_criador;
+    } else if (formValue.criador_externo?.trim()) {
+      dto.es_criador_externo = true;
+      dto.criador_externo = formValue.criador_externo.trim().toUpperCase();
+      dto.nomb_criador_externo = formValue.nomb_criador_externo?.trim() || undefined;
+    }
+    if (formValue.nro_registro_cla) dto.nro_registro_cla = formValue.nro_registro_cla;
+    if (formValue.nomb_sangre) dto.nomb_sangre = formValue.nomb_sangre;
+    if (formValue.porcen_sangre !== null && formValue.porcen_sangre !== undefined) {
+      dto.porcen_sangre = formValue.porcen_sangre;
+    }
     return dto;
   }
 
@@ -392,6 +458,14 @@ export class AnimalFormComponent implements OnInit {
   private buildUpdateDto(formValue: any): AnimalUpdateDto {
     const createDto = this.buildCreateDto(formValue);
     const { cod_finca, cod_animal, ...updateData } = createDto;
+
+    // Van explícitos aunque estén vacíos: es la única forma de corregir o quitar el criador.
+    const externalBreeder = formValue.cod_criador ? '' : formValue.criador_externo?.trim();
+    updateData.cod_criador = formValue.cod_criador || null;
+    updateData.es_criador_externo = !!externalBreeder;
+    updateData.criador_externo = externalBreeder ? externalBreeder.toUpperCase() : null;
+    updateData.nomb_criador_externo = externalBreeder ? formValue.nomb_criador_externo?.trim() || null : null;
+
     return updateData as AnimalUpdateDto;
   }
 
@@ -433,6 +507,20 @@ export class AnimalFormComponent implements OnInit {
     if (field.errors['max']) return `Valor máximo: ${field.errors['max'].max}`;
 
     return 'Campo inválido';
+  }
+
+  /**
+   * Quita el vínculo con la finca para poder corregir el criador: el campo queda
+   * como texto libre y se puede escribir o volver a seleccionar otra finca.
+   */
+  clearCriador(): void {
+    this.animalForm.patchValue({
+      cod_criador: null,
+      nombre_criador: '',
+      criador_externo: '',
+      nomb_criador_externo: ''
+    });
+    this.animalForm.get('criador_externo')?.markAsDirty();
   }
 
   /**

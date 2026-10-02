@@ -128,7 +128,7 @@ export interface AnimalInfoDto {
   tipo_registro?: string;
   aretes?: string;
   reg_intl?: string;
-  puntuacion?: number;
+  puntuacion?: string;
 }
 
 export interface GenealogyDto {

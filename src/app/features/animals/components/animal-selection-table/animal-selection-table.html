@@ -9,7 +9,7 @@
   (onHide)="hideDialog()">
   
   <!-- Toolbar con filtros y búsqueda -->
-  <p-toolbar class="mb-4 gap-2 bg-gray-50! dark:bg-cloud-700! dark:border-gray-700!">
+  <p-toolbar class="mb-4 gap-2 bg-surface-50 dark:bg-surface-800! border-surface!">
     <ng-template pTemplate="start">
       <div class="flex flex-wrap gap-2 align-items-center">
         <!-- Búsqueda global -->
@@ -80,7 +80,7 @@
     [rowsPerPageOptions]="[10, 25, 50]"
     [showCurrentPageReport]="true"
     currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} animales"
-    [globalFilterFields]="['criador.nomb_finca', 'id_finca', 'tatuaje', 'nro_registro_cla', 'nomb_animal', 'raza.nomb_raza', 'raza.descripcion', 'estatus']"
+    [globalFilterFields]="['criador.nomb_finca', 'cod_animal', 'tatuaje', 'nro_registro_cla', 'nomb_animal', 'raza.nomb_raza', 'raza.descripcion', 'estatus']"
     selectionMode="single"
     [(selection)]="selectedAnimal"
     (onRowSelect)="onRowSelect($event)"
@@ -98,7 +98,7 @@
           Finca Criadora
         </th>
         <th style="min-width: 8rem">
-          Id Finca
+          Código
         </th>
         <th style="min-width: 10rem">
           Nro. Registro
@@ -117,16 +117,16 @@
       <tr [pSelectableRow]="animal" [pSelectableRowIndex]="rowIndex">
         <td>
           <div class="flex flex-column gap-1">
-            <span class="font-medium text-gray-900 dark:text-white">{{ animal.criador?.nomb_finca || 'N/A' }}</span>
+            <span class="font-medium text-color">{{ animal.criador?.nomb_finca || 'N/A' }}</span>
             @if (animal.criador?.persona) {
-              <small class="text-gray-500 dark:text-gray-400">
+              <small class="text-muted-color">
                 {{ animal.criador.persona.nomb_persona }} {{ animal.criador.persona.apell_persona }}
               </small>
             }
           </div>
         </td>
         <td>
-          <span class="font-medium text-blue-600 dark:text-blue-400">{{ animal.id_finca || animal.tatuaje || 'N/A' }}</span>
+          <span class="font-medium text-blue-600 dark:text-blue-400">{{ animal.cod_animal || animal.tatuaje || 'N/A' }}</span>
         </td>
         <td>
           <span class="text-sm">{{ animal.nro_registro_cla || 'No Posee' }}</span>
@@ -150,9 +150,9 @@
       <tr>
         <td colspan="6" class="text-center p-4">
           <div class="flex flex-column align-items-center gap-2">
-            <i class="pi pi-search text-4xl text-gray-400 dark:text-gray-500"></i>
-            <span class="text-gray-500 dark:text-gray-400">No se encontraron animales</span>
-            <small class="text-gray-400 dark:text-gray-500">Intenta ajustar los filtros de búsqueda</small>
+            <i class="pi pi-search text-4xl text-muted-color"></i>
+            <span class="text-muted-color">No se encontraron animales</span>
+            <small class="text-muted-color">Intenta ajustar los filtros de búsqueda</small>
           </div>
         </td>
       </tr>

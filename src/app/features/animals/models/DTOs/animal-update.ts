@@ -25,6 +25,9 @@ export interface AnimalUpdateDto {
   id_electronico?: string;
   origen?: string;
   cod_criador?: number;
+  criador_externo?: string | null;
+  es_criador_externo?: boolean;
+  nomb_criador_externo?: string | null;
   id_creador?: number;
   tatuaje?: string;
   fec_nacim?: string;
@@ -160,7 +163,7 @@ export interface AnimalUpdateDto {
   tipo_registro?: string;
   aretes?: string;
   reg_intl?: string;
-  puntuacion?: number;
+  puntuacion?: string;
   
   // Base entity fields
   is_active?: boolean;

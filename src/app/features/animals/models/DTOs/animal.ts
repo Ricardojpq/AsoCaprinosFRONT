@@ -31,6 +31,9 @@ export interface AnimalDto {
   nomb_animal: string;
   origen?: string;
   cod_criador?: number;
+  criador_externo?: string;
+  es_criador_externo?: boolean;
+  nomb_criador_externo?: string;
   id_creador?: number;
   tatuaje?: string;
   sexo_animal: string;
@@ -174,7 +177,7 @@ export interface AnimalDto {
   tipo_registro?: string;
   aretes?: string;
   reg_intl?: string;
-  puntuacion?: number;
+  puntuacion?: string;
   
   // Base Entity Fields
   is_active?: boolean;
@@ -185,8 +188,12 @@ export interface AnimalDto {
 }
 
 export interface FincaInfo {
-  cod_finca?: string;
+  cod_finca?: string | null;
   nomb_finca?: string;
+  /** El criador no es una finca del sistema: nomb_finca trae el texto y no hay ficha que abrir. */
+  es_externo?: boolean;
+  /** Siglas del criador externo. */
+  siglas?: string | null;
   persona?: PersonaInfo;
 }
 
