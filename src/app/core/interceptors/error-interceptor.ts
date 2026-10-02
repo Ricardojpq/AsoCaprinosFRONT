@@ -64,7 +64,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         notifications.notify({
           severity: severityForCategory(appError),
           summary: titleForCategory(appError),
-          detail: appError.message,
+          detail: detailForError(appError),
           life: appError.category === 'network' ? 8000 : 5000,
           sticky: appError.status >= 500,
         });
@@ -121,6 +121,14 @@ function mapToAppError(error: unknown, timeoutMs: number): AppError {
   }
 
   return new AppError('unknown', 'Error desconocido', 0, error);
+}
+
+function detailForError(err: AppError): string {
+  if (err instanceof ValidationError) {
+    const messages = Object.values(err.fieldErrors).flat().filter(Boolean);
+    if (messages.length) return messages.join(' ');
+  }
+  return err.message;
 }
 
 function severityForCategory(err: AppError): 'error' | 'warn' | 'info' {
