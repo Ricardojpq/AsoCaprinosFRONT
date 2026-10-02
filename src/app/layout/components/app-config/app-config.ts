@@ -378,7 +378,6 @@ export class AppConfig {
     }
 
     applyTheme(type: string, color: any) {
-        console.log(color.name,type)
 
         if (type === 'primary') {
             updatePreset(this.getPresetExt());

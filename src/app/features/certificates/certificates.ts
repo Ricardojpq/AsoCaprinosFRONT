@@ -576,7 +576,6 @@ export class Certificates implements OnInit {
       try {
         if (this.isDownloadMode) {
           // Modo descarga
-          console.log('Ejecutando descarga de PDF...');
           await this.downloadCertificate();
           this.isDownloadMode = false;
         } else {
@@ -703,16 +702,6 @@ export class Certificates implements OnInit {
       }
       
       const idFinca = this.certificateData?.propietario?.cod_finca;
-
-      // Debug: verificar datos para el nombre del archivo
-      console.log('📄 Datos para nombre de archivo PDF:', {
-        tipoRegistroOriginal: this.certificateData?.animal?.tipo_registro,
-        tipoRegistroSigla,
-        siglaFinca,
-        idFinca,
-        propietario: this.certificateData?.propietario,
-        animal: this.certificateData?.animal
-      });
 
       await this.pdfGeneratorService.generateCertificatePDF(
         page1Element as HTMLElement,

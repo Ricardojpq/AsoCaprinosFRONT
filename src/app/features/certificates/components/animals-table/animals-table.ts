@@ -93,7 +93,6 @@ export class AnimalsTable implements OnInit, OnDestroy, OnChanges {
   ngOnChanges(changes: SimpleChanges) {
     // Cargar datos solo cuando se abra el modal
     if (changes['visible'] && changes['visible'].currentValue === true && !changes['visible'].previousValue) {
-      console.log('Animals modal opened, loading animals...');
       this.loadAnimals();
     }
   }

@@ -138,7 +138,6 @@ export class PdfGeneratorService {
       let filename: string;
       if (tipoRegistro && siglaFinca && idFinca) {
         filename = `${tipoRegistro}-${siglaFinca}-${idFinca}.pdf`;
-        console.log('✅ Nombre de archivo generado:', filename);
       } else {
         // Fallback al formato anterior si no hay datos completos
         filename = `certificado_${animalName.replace(/\s+/g, '_').toLowerCase()}.pdf`;
