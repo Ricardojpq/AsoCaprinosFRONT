@@ -1,17 +1,20 @@
 import { Injectable } from '@angular/core';
-import { Observable, forkJoin, of } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { map, catchError } from 'rxjs/operators';
 import { AnimalsService } from '@features/animals/services/animals-service';
-import { AnimalDto } from '@features/animals/models/DTOs/animal';
-import { AnimalSexEnum } from '@core/enums/animal-sex-enum';
-import { BloodlinePurityEnum, BloodlinePurityLabels } from '@core/enums/bloodline-purity-enum';
+import { BloodlinePurityLabels } from '@core/enums/bloodline-purity-enum';
+
+/** Un porcentaje de rebaño se lee con un decimal; el resto es ruido. */
+function toPercent(count: number, total: number): number {
+  if (!total) return 0;
+  return Math.round((count / total) * 1000) / 10;
+}
 
 export interface SexStats {
   label: string;
   value: string;
   count: number;
   percentage: number;
-  color: string;
 }
 
 export interface BreedStats {
@@ -19,7 +22,6 @@ export interface BreedStats {
   value: string;
   count: number;
   percentage: number;
-  color: string;
 }
 
 export interface PurityStats {
@@ -27,7 +29,6 @@ export interface PurityStats {
   value: string | number;
   count: number;
   percentage: number;
-  color: string;
 }
 
 export interface DashboardStats {
@@ -42,14 +43,10 @@ export interface DashboardStats {
 })
 export class DashboardService {
   
-  private readonly sexColors = ['#D4A574', '#8B6914']; // Golden theme colors
-  private readonly breedColors = ['#D4A574', '#B8860B', '#8B6914', '#CD853F', '#DEB887', '#F4A460', '#DAA520', '#B8860B'];
-  private readonly purityColors = ['#D4A574', '#B8860B', '#8B6914', '#CD853F', '#DEB887', '#F4A460', '#DAA520', '#B8860B'];
-
   constructor(private animalsService: AnimalsService) {}
 
-  getDashboardStats(): Observable<DashboardStats> {
-    return this.animalsService.getAnimalStats$().pipe(
+  getDashboardStats(allFarms = false): Observable<DashboardStats> {
+    return this.animalsService.getAnimalStats$(allFarms).pipe(
       map((response: any) => {
         const data = response.data;
         
@@ -80,12 +77,11 @@ export class DashboardService {
     
     const total = Object.values(sexStats).reduce((sum: number, count: any) => sum + count, 0);
     
-    return Object.entries(sexStats).map(([sexo, count], index) => ({
+    return Object.entries(sexStats).map(([sexo, count]) => ({
       label: sexo === 'M' ? 'Machos' : sexo === 'H' ? 'Hembras' : `Sexo ${sexo}`,
       value: sexo,
       count: count as number,
-      percentage: total > 0 ? ((count as number / total) * 100) : 0,
-      color: this.sexColors[index % this.sexColors.length]
+      percentage: toPercent(count as number, total)
     }));
   }
 
@@ -96,13 +92,14 @@ export class DashboardService {
     
     const total = breedStats.reduce((sum, stat) => sum + stat.count, 0);
     
-    return breedStats.map((stat, index) => ({
-      label: stat.descripcion || `Raza ${stat.cod_raza}`,
-      value: stat.cod_raza,
-      count: stat.count,
-      percentage: total > 0 ? ((stat.count / total) * 100) : 0,
-      color: this.breedColors[index % this.breedColors.length]
-    }));
+    return breedStats
+      .map((stat) => ({
+        label: stat.descripcion || `Raza ${stat.cod_raza}`,
+        value: stat.cod_raza,
+        count: stat.count,
+        percentage: toPercent(stat.count, total)
+      }))
+      .sort((a, b) => b.count - a.count);
   }
 
   private processPurityStatsFromObject(purityStats: any): PurityStats[] {
@@ -112,127 +109,13 @@ export class DashboardService {
     
     const total = Object.values(purityStats).reduce((sum: number, count: any) => sum + count, 0);
     
-    return Object.entries(purityStats).map(([pureza, count], index) => ({
-      label: BloodlinePurityLabels[pureza] || `Pureza ${pureza}`,
-      value: pureza,
-      count: count as number,
-      percentage: total > 0 ? ((count as number / total) * 100) : 0,
-      color: this.purityColors[index % this.purityColors.length]
-    }));
-  }
-
-  // Métodos legacy (mantener por compatibilidad)
-  private processSexStats(sexStats: any[] | undefined | null): SexStats[] {
-    if (!sexStats || !Array.isArray(sexStats)) {
-      return [];
-    }
-    return sexStats.map((stat, index) => ({
-      label: stat.sexo === 'M' ? 'Machos' : stat.sexo === 'H' ? 'Hembras' : `Sexo ${stat.sexo}`,
-      value: stat.sexo,
-      count: stat.count,
-      percentage: stat.percentage,
-      color: this.sexColors[index % this.sexColors.length]
-    }));
-  }
-
-  private processBreedStats(breedStats: any[] | undefined | null): BreedStats[] {
-    if (!breedStats || !Array.isArray(breedStats)) {
-      return [];
-    }
-    return breedStats.map((stat, index) => ({
-      label: stat.raza,
-      value: stat.raza,
-      count: stat.count,
-      percentage: stat.percentage,
-      color: this.breedColors[index % this.breedColors.length]
-    }));
-  }
-
-  private processPurityStats(purityStats: any[] | undefined | null): PurityStats[] {
-    if (!purityStats || !Array.isArray(purityStats)) {
-      return [];
-    }
-    return purityStats.map((stat, index) => ({
-      label: BloodlinePurityLabels[stat.pureza] || `Pureza ${stat.pureza}`,
-      value: stat.pureza,
-      count: stat.count,
-      percentage: stat.percentage,
-      color: this.purityColors[index % this.purityColors.length]
-    }));
-  }
-
-  private calculateSexStats(animals: AnimalDto[]): SexStats[] {
-    const sexCounts = animals.reduce((acc, animal) => {
-      const sex = animal.sexo_animal;
-      acc[sex] = (acc[sex] || 0) + 1;
-      return acc;
-    }, {} as Record<string, number>);
-
-    const total = animals.length;
-    const stats: SexStats[] = [];
-
-    Object.entries(sexCounts).forEach(([sex, count], index) => {
-      const label = sex === AnimalSexEnum.Male ? 'Machos' : 
-                   sex === AnimalSexEnum.Female ? 'Hembras' : 
-                   `Sexo ${sex}`;
-      
-      stats.push({
-        label,
-        value: sex,
-        count,
-        percentage: total > 0 ? Math.round((count / total) * 100) : 0,
-        color: this.sexColors[index % this.sexColors.length]
-      });
-    });
-
-    return stats.sort((a, b) => b.count - a.count);
-  }
-
-  private calculateBreedStats(animals: AnimalDto[]): BreedStats[] {
-    const breedCounts = animals.reduce((acc, animal) => {
-      const breed = animal.raza?.nomb_raza || animal.raza?.descripcion || 'Sin Raza';
-      acc[breed] = (acc[breed] || 0) + 1;
-      return acc;
-    }, {} as Record<string, number>);
-
-    const total = animals.length;
-    const stats: BreedStats[] = [];
-
-    Object.entries(breedCounts).forEach(([breed, count], index) => {
-      stats.push({
-        label: breed,
-        value: breed,
-        count,
-        percentage: total > 0 ? Math.round((count / total) * 100) : 0,
-        color: this.breedColors[index % this.breedColors.length]
-      });
-    });
-
-    return stats.sort((a, b) => b.count - a.count);
-  }
-
-  private calculatePurityStats(animals: AnimalDto[]): PurityStats[] {
-    const purityCounts = animals.reduce((acc, animal) => {
-      const purity = animal.comp_racial || animal.p_sangre || 'Sin Definir';
-      acc[purity] = (acc[purity] || 0) + 1;
-      return acc;
-    }, {} as Record<string | number, number>);
-
-    const total = animals.length;
-    const stats: PurityStats[] = [];
-
-    Object.entries(purityCounts).forEach(([purity, count], index) => {
-      const label = BloodlinePurityLabels[purity] || `Pureza ${purity}`;
-      
-      stats.push({
-        label,
-        value: purity,
-        count,
-        percentage: total > 0 ? Math.round((count / total) * 100) : 0,
-        color: this.purityColors[index % this.purityColors.length]
-      });
-    });
-
-    return stats.sort((a, b) => b.count - a.count);
+    return Object.entries(purityStats)
+      .map(([pureza, count]) => ({
+        label: BloodlinePurityLabels[pureza] || `Pureza ${pureza}`,
+        value: pureza,
+        count: count as number,
+        percentage: toPercent(count as number, total)
+      }))
+      .sort((a, b) => b.count - a.count);
   }
 }
