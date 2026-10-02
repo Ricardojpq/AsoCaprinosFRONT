@@ -11,9 +11,7 @@ import { LucideAngularModule, Search, X, Check, User, Users, Star } from 'lucide
 import { ToolbarModule } from 'primeng/toolbar';
 import { RadioButtonModule } from 'primeng/radiobutton';
 import { PropietarioFincaDto } from '../../models/finca.dto';
-import { MembersService, MemberQueryParams } from '../../../members/services/members-service';
-import { MemberDto } from '../../../members/models/DTOs/member';
-import { LaravelPaginationResponse } from '../../../../core/models/DTOs';
+import { MembersService, MemberPersonDto, MemberPersonQueryParams } from '../../../members/services/members-service';
 import { Subject, BehaviorSubject } from 'rxjs';
 import { takeUntil, debounceTime, distinctUntilChanged } from 'rxjs/operators';
 
@@ -53,6 +51,8 @@ export class MembersTable implements OnInit, OnDestroy, OnChanges {
   @Input() visible: boolean = false;
   @Input() title: string = 'Seleccionar Propietarios';
   @Input() selectedOwners: PropietarioFincaDto[] = []; // Propietarios preseleccionados
+  /** 'owners': varios propietarios con su principal. 'single': elegir una persona ya registrada. */
+  @Input() mode: 'owners' | 'single' = 'owners';
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() socioSelected = new EventEmitter<SocioSelectionDto>();
   @Output() ownersConfirmed = new EventEmitter<PropietarioFincaDto[]>(); // Emite propietarios confirmados
@@ -66,11 +66,10 @@ export class MembersTable implements OnInit, OnDestroy, OnChanges {
   totalRecords: number = 0;
 
   // Properties for real data
-  members: MemberDto[] = [];
   loading: boolean = false;
   page: number = 1;
   perPage: number = 10;
-  sortField: string = 'ced_socio';
+  sortField: string = 'persona.ape_persona';
   sortOrder: string = 'asc';
   
   // Search functionality
@@ -93,8 +92,8 @@ export class MembersTable implements OnInit, OnDestroy, OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges) {
-    // Cuando se abre el diálogo y hay propietarios preseleccionados
-    if (changes['visible'] && this.visible && this.selectedOwners.length > 0) {
+    // Al abrir el diálogo se parte de los propietarios que ya tiene la finca
+    if (changes['visible'] && this.visible) {
       this.preselectOwners();
     }
   }
@@ -121,30 +120,25 @@ export class MembersTable implements OnInit, OnDestroy, OnChanges {
   loadMembers() {
     this.loading = true;
     
-    const params: MemberQueryParams = {
+    // One row per person: the socios table has one row per farm, so listing it
+    // directly repeats whoever is a member of several farms.
+    const params: MemberPersonQueryParams = {
       page: this.page,
       per_page: this.perPage as 10 | 25 | 50 | 100,
       sort_by: this.mapSortField(this.sortField),
       sort_dir: this.sortOrder as 'asc' | 'desc',
-      global_search: this.globalFilterValue || undefined
+      search: this.globalFilterValue || undefined
     };
 
-    this.membersService.getMembers$(params).subscribe({
+    this.membersService.getMemberPersons$(params).subscribe({
       next: (response) => {
-        this.members = response.data || [];
         this.totalRecords = response.total || 0;
-        this.socios = this.mapMembersToSocios(this.members);
+        this.socios = this.mapPersonsToSocios(response.data || []);
         this.loading = false;
-        
-        // Preseleccionar propietarios si hay datos cargados
-        if (this.selectedOwners.length > 0) {
-          this.preselectOwners();
-        }
       },
       error: (error) => {
         console.error('Error loading members:', error);
         this.loading = false;
-        this.members = [];
         this.socios = [];
         this.totalRecords = 0;
       }
@@ -152,42 +146,51 @@ export class MembersTable implements OnInit, OnDestroy, OnChanges {
   }
 
   /**
-   * Preselecciona los propietarios que ya están en selectedOwners
+   * Preselecciona los propietarios que ya están en selectedOwners.
+   * Se arman desde selectedOwners y no desde la página cargada: la tabla marca
+   * las filas por dataKey (ced_socio) en cualquier página, y así confirmar no
+   * descarta a los propietarios que no aparecen en la página visible.
    */
   private preselectOwners() {
-    if (!this.selectedOwners || this.selectedOwners.length === 0) {
-      return;
-    }
-
-    // Filtrar los socios que coinciden con los propietarios seleccionados
-    this.selectedSocios = this.socios.filter(socio => 
-      this.selectedOwners.some(owner => owner.ced_propietario === socio.ced_socio)
-    );
-
+    this.selectedSocios = (this.selectedOwners ?? []).map(owner => ({
+      ced_socio: owner.ced_propietario,
+      nom_persona: owner.nom_persona ?? '',
+      ape_persona: owner.ape_persona ?? '',
+    }));
   }
 
-  private mapSortField(frontendField: string): 'ced_socio' | 'cod_finca' | 'estatus_socio' | 'fec_ingreso' | 'created_at' {
-    const fieldMapping: Record<string, 'ced_socio' | 'cod_finca' | 'estatus_socio' | 'fec_ingreso' | 'created_at'> = {
-      'ced_socio': 'ced_socio',
-      'persona.nom_persona': 'ced_socio', // Backend doesn't support nested sorting, fallback to ced_socio
-      'persona.ape_persona': 'ced_socio', // Backend doesn't support nested sorting, fallback to ced_socio
-      'persona.tlf_persona': 'ced_socio', // Backend doesn't support nested sorting, fallback to ced_socio
-      'cod_finca': 'cod_finca',
-      'estatus_socio': 'estatus_socio',
-      'fec_ingreso': 'fec_ingreso',
-      'created_at': 'created_at'
+  /**
+   * A person who is a member of several farms comes back once per farm; the
+   * selection must hold each cédula only once.
+   */
+  private uniqueSelectedSocios(): SocioSelectionDto[] {
+    const seen = new Set<string>();
+    return this.selectedSocios.filter(socio => {
+      if (seen.has(socio.ced_socio)) {
+        return false;
+      }
+      seen.add(socio.ced_socio);
+      return true;
+    });
+  }
+
+  private mapSortField(frontendField: string): 'ced_persona' | 'nom_persona' | 'ape_persona' {
+    const fieldMapping: Record<string, 'ced_persona' | 'nom_persona' | 'ape_persona'> = {
+      'ced_socio': 'ced_persona',
+      'persona.nom_persona': 'nom_persona',
+      'persona.ape_persona': 'ape_persona',
     };
-    
-    return fieldMapping[frontendField] || 'ced_socio';
+
+    return fieldMapping[frontendField] || 'ape_persona';
   }
 
-  private mapMembersToSocios(members: MemberDto[]): SocioSelectionDto[] {
-    return members.map(member => ({
-      ced_socio: member.ced_socio,
-      nom_persona: member.persona?.nom_persona || '',
-      ape_persona: member.persona?.ape_persona || '',
-      tlf_persona: member.persona?.tlf_persona || '',
-      finca: member.finca?.nomb_finca || ''
+  private mapPersonsToSocios(persons: MemberPersonDto[]): SocioSelectionDto[] {
+    return persons.map(person => ({
+      ced_socio: person.ced_socio,
+      nom_persona: person.nom_persona || '',
+      ape_persona: person.ape_persona || '',
+      tlf_persona: person.telefono || '',
+      finca: person.fincas.map(f => f.nomb_finca).join(', ')
     }));
   }
 
@@ -210,6 +213,14 @@ export class MembersTable implements OnInit, OnDestroy, OnChanges {
     }
     
     this.loadMembers();
+  }
+
+  onSelectionChange(value: SocioSelectionDto | SocioSelectionDto[] | null) {
+    if (this.mode === 'single') {
+      this.selectedSocio = (value as SocioSelectionDto | null) ?? null;
+    } else {
+      this.selectedSocios = (value as SocioSelectionDto[] | null) ?? [];
+    }
   }
 
   onRowSelect(event: any) {
@@ -238,6 +249,8 @@ export class MembersTable implements OnInit, OnDestroy, OnChanges {
 
   // Método para confirmar selección múltiple
   confirmSelection() {
+    this.selectedSocios = this.uniqueSelectedSocios();
+
     if (this.selectedSocios.length === 0) {
       return;
     }
@@ -247,7 +260,9 @@ export class MembersTable implements OnInit, OnDestroy, OnChanges {
       const propietarios: PropietarioFincaDto[] = [{
         ced_propietario: this.selectedSocios[0].ced_socio,
         propietario_principal: true,
-        nombre_completo: this.getFullName(this.selectedSocios[0])
+        nombre_completo: this.getFullName(this.selectedSocios[0]),
+        nom_persona: this.selectedSocios[0].nom_persona,
+        ape_persona: this.selectedSocios[0].ape_persona
       }];
       this.ownersConfirmed.emit(propietarios);
       this.hideDialog();
@@ -255,7 +270,11 @@ export class MembersTable implements OnInit, OnDestroy, OnChanges {
     }
 
     // Si hay múltiples, mostrar diálogo para seleccionar principal
-    this.cedPrincipal = this.selectedSocios[0].ced_socio; // Preseleccionar el primero
+    // Proponer el principal actual si sigue seleccionado; si no, el primero
+    const currentPrincipal = this.selectedOwners.find(owner => owner.propietario_principal)?.ced_propietario;
+    this.cedPrincipal = this.selectedSocios.some(socio => socio.ced_socio === currentPrincipal)
+      ? currentPrincipal!
+      : this.selectedSocios[0].ced_socio;
     this.showPrincipalDialog = true;
   }
 
@@ -268,7 +287,9 @@ export class MembersTable implements OnInit, OnDestroy, OnChanges {
     const propietarios: PropietarioFincaDto[] = this.selectedSocios.map(socio => ({
       ced_propietario: socio.ced_socio,
       propietario_principal: socio.ced_socio === this.cedPrincipal,
-      nombre_completo: this.getFullName(socio) // Agregar nombre completo
+      nombre_completo: this.getFullName(socio), // Agregar nombre completo
+      nom_persona: socio.nom_persona,
+      ape_persona: socio.ape_persona
     }));
 
     this.ownersConfirmed.emit(propietarios);

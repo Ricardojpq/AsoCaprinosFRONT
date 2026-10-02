@@ -183,19 +183,30 @@
           <i class="pi pi-id-card"></i> Cédula *
           
         </label>
-        <input 
-          type="text" 
-          pInputText 
-          id="ced_clasificador" 
-          formControlName="ced_clasificador"
-          [placeholder]="isEditMode ? 'Cédula' : 'Ingrese la cédula del clasificador'"
-          class="w-full"
-          [class]="isEditMode ? 'bg-gray-100' : ''"
-          [readonly]="isEditMode"
-          [disabled]="isEditMode"
-          [class.ng-invalid]="isFieldInvalid('ced_clasificador')"
-          [class.ng-dirty]="isFieldInvalid('ced_clasificador')" />
-        @if (isFieldInvalid('ced_clasificador')) {
+        <div class="flex gap-2">
+          <input 
+            type="text" 
+            pInputText 
+            id="ced_clasificador" 
+            formControlName="ced_clasificador"
+            [placeholder]="isEditMode ? 'Cédula' : 'Ingrese la cédula del clasificador'"
+            class="flex-1 min-w-0"
+            [class]="isEditMode ? 'bg-surface-100 dark:bg-surface-800' : ''"
+            [readonly]="isEditMode || !!existingPerson"
+            [disabled]="isEditMode"
+            [class.ng-invalid]="isFieldInvalid('ced_clasificador')"
+            [class.ng-dirty]="isFieldInvalid('ced_clasificador')" />
+          @if (!isEditMode) {
+            @if (existingPerson) {
+              <p-button label="Quitar" icon="pi pi-times" severity="secondary" [outlined]="true" (onClick)="clearExistingPerson()" />
+            } @else {
+              <p-button label="Elegir existente" icon="pi pi-users" severity="secondary" [outlined]="true" (onClick)="showPersonTable = true" />
+            }
+          }
+        </div>
+        @if (existingPerson) {
+          <small class="text-muted-color">Persona ya registrada: se usará tal cual. Lo que complete abajo solo llena los datos que le falten.</small>
+        } @else if (isFieldInvalid('ced_clasificador')) {
           <small class="text-red-500">
             {{ getFieldError('ced_clasificador') }}
           </small>
@@ -239,6 +250,7 @@
           pInputText 
           id="nom_persona" 
           formControlName="nom_persona"
+          [readonly]="!!existingPerson"
           placeholder="Ingrese el nombre"
           class="w-full"
           [class.ng-invalid]="isFieldInvalid('nom_persona')"
@@ -259,6 +271,7 @@
           pInputText 
           id="ape_persona" 
           formControlName="ape_persona"
+          [readonly]="!!existingPerson"
           placeholder="Ingrese el apellido"
           class="w-full"
           [class.ng-invalid]="isFieldInvalid('ape_persona')"
@@ -272,7 +285,7 @@
 
       <div class="field mb-4">
         <label for="tel_persona" class="block text-sm font-medium mb-2">
-          <i class="pi pi-phone"></i> Teléfono *
+          <i class="pi pi-phone"></i> Teléfono{{ existingPerson ? '' : ' *' }}
         </label>
         <input 
           type="text" 
@@ -292,7 +305,7 @@
 
       <div class="field mb-4">
         <label for="sexo_persona" class="block text-sm font-medium mb-2">
-          <i class="pi pi-users"></i> Sexo *
+          <i class="pi pi-users"></i> Sexo{{ existingPerson ? '' : ' *' }}
         </label>
         <p-select
           id="sexo_persona"
@@ -313,7 +326,7 @@
 
       <div class="field mb-4">
         <label for="fec_nacim" class="block text-sm font-medium mb-2">
-          <i class="pi pi-calendar"></i> Fecha de Nacimiento *
+          <i class="pi pi-calendar"></i> Fecha de Nacimiento{{ existingPerson ? '' : ' *' }}
         </label>
         <p-datepicker
           id="fec_nacim"
@@ -529,5 +542,13 @@
     </div>
   </ng-template>
 </p-dialog>
+
+<app-members-table
+  mode="single"
+  title="Elegir persona ya registrada"
+  [visible]="showPersonTable"
+  (visibleChange)="showPersonTable = $event"
+  (socioSelected)="onPersonSelected($event)"
+/>
 
 <p-confirmDialog></p-confirmDialog>

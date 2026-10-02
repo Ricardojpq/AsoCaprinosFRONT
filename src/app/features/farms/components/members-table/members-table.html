@@ -9,11 +9,11 @@
 >
   <div class="space-y-4">
     <!-- Toolbar -->
-    <p-toolbar class="mb-4 gap-2 bg-gray-50 dark:bg-gray-800">
+    <p-toolbar class="mb-4 gap-2 bg-surface-50 dark:bg-surface-800">
       <ng-template pTemplate="start">
         <div class="flex items-center gap-2">
-          <i class="pi pi-search text-gray-600 dark:text-gray-400"></i>
-          <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Buscar:</span>
+          <i class="pi pi-search text-muted-color"></i>
+          <span class="text-sm font-medium text-color">Buscar:</span>
           <input
             pInputText
             type="text"
@@ -46,7 +46,7 @@
             </span>
           </div>
         } @else {
-          <div class="text-sm text-gray-600 dark:text-gray-400">
+          <div class="text-sm text-muted-color">
             Total: {{ totalRecords }} socios
           </div>
         }
@@ -57,7 +57,9 @@
     <p-table
       #dt
       [value]="socios"
-      [(selection)]="selectedSocios"
+      [selectionMode]="mode === 'single' ? 'single' : null"
+      [selection]="mode === 'single' ? selectedSocio : selectedSocios"
+      (selectionChange)="onSelectionChange($event)"
       dataKey="ced_socio"
       [paginator]="true"
       [rows]="perPage"
@@ -73,9 +75,11 @@
     >
       <ng-template pTemplate="header">
         <tr>
-          <th style="width: 4rem">
-            <p-tableHeaderCheckbox />
-          </th>
+          @if (mode === 'owners') {
+            <th style="width: 4rem">
+              <p-tableHeaderCheckbox />
+            </th>
+          }
           <th pSortableColumn="ced_socio" style="min-width: 12rem">
             Cédula
             <p-sortIcon field="ced_socio"></p-sortIcon>
@@ -88,26 +92,25 @@
             Apellido
             <p-sortIcon field="persona.ape_persona"></p-sortIcon>
           </th>
-          <th pSortableColumn="persona.tlf_persona" style="min-width: 12rem">
-            Teléfono
-            <p-sortIcon field="persona.tlf_persona"></p-sortIcon>
-          </th>
-          <th style="min-width: 16rem">Finca</th>
+          <th style="min-width: 12rem">Teléfono</th>
+          <th style="min-width: 16rem">Fincas</th>
         </tr>
       </ng-template>
       
       <ng-template pTemplate="body" let-socio let-rowIndex="rowIndex">
-        <tr>
-          <td>
-            <p-tableCheckbox [value]="socio" />
-          </td>
+        <tr [pSelectableRow]="socio" [pSelectableRowDisabled]="mode !== 'single'" [class.cursor-pointer]="mode === 'single'">
+          @if (mode === 'owners') {
+            <td>
+              <p-tableCheckbox [value]="socio" />
+            </td>
+          }
           <td>
             <span class="font-medium text-blue-600 dark:text-blue-400">{{ socio.ced_socio }}</span>
           </td>
           <td>{{ socio.nom_persona }}</td>
           <td>{{ socio.ape_persona }}</td>
           <td>
-            <span class="text-sm text-gray-600 dark:text-gray-400">{{ socio.tlf_persona || 'N/A' }}</span>
+            <span class="text-sm text-muted-color">{{ socio.tlf_persona || 'N/A' }}</span>
           </td>
           <td>
             <span class="text-sm font-medium text-green-600 dark:text-green-400">{{ socio.finca || 'N/A' }}</span>
@@ -119,8 +122,8 @@
         <tr>
           <td colspan="6" class="text-center py-8">
             <div class="flex flex-col items-center gap-2">
-              <i class="pi pi-users text-4xl text-gray-400 dark:text-gray-600"></i>
-              <span class="text-gray-500 dark:text-gray-400">No se encontraron socios</span>
+              <i class="pi pi-users text-4xl text-muted-color"></i>
+              <span class="text-muted-color">No se encontraron socios</span>
             </div>
           </td>
         </tr>
@@ -131,8 +134,16 @@
   <!-- Dialog Footer -->
   <ng-template pTemplate="footer">
     <div class="flex justify-between items-center">
-      <div class="text-sm text-gray-600 dark:text-gray-400">
-        @if (selectedSocios.length > 0) {
+      <div class="text-sm text-muted-color">
+        @if (mode === 'single') {
+          @if (selectedSocio) {
+            <span class="font-medium text-amber-600 dark:text-amber-400">
+              {{ getFullName(selectedSocio) }} · C.I. {{ selectedSocio.ced_socio }}
+            </span>
+          } @else {
+            <span>Seleccione una persona</span>
+          }
+        } @else if (selectedSocios.length > 0) {
           <span class="font-medium text-amber-600 dark:text-amber-400">
             {{ selectedSocios.length }} propietario(s) seleccionado(s)
           </span>
@@ -146,11 +157,19 @@
           severity="secondary"
           (onClick)="hideDialog()"
         />
-        <p-button
-          label="Confirmar Selección"
-          [disabled]="selectedSocios.length === 0"
-          (onClick)="confirmSelection()"
-        />
+        @if (mode === 'single') {
+          <p-button
+            label="Seleccionar"
+            [disabled]="!selectedSocio"
+            (onClick)="selectSocio()"
+          />
+        } @else {
+          <p-button
+            label="Confirmar Selección"
+            [disabled]="selectedSocios.length === 0"
+            (onClick)="confirmSelection()"
+          />
+        }
       </div>
     </div>
   </ng-template>
@@ -174,10 +193,10 @@
         class="text-amber-600 dark:text-amber-400 mt-1"
       ></lucide-angular>
       <div>
-        <p class="font-medium text-gray-900 dark:text-white mb-1">
+        <p class="font-medium text-color mb-1">
           Seleccione el propietario principal
         </p>
-        <p class="text-sm text-gray-600 dark:text-gray-400">
+        <p class="text-sm text-muted-color">
           Debe designar uno de los propietarios seleccionados como principal.
         </p>
       </div>
@@ -186,7 +205,7 @@
     <div class="space-y-3">
       @for (socio of selectedSocios; track socio.ced_socio) {
         <div 
-          class="flex items-center gap-3 p-3 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+          class="flex items-center gap-3 p-3 border border-surface rounded-lg hover:bg-emphasis transition-colors cursor-pointer"
           (click)="cedPrincipal = socio.ced_socio"
         >
           <p-radioButton
@@ -203,10 +222,10 @@
               ></lucide-angular>
             </div>
             <div>
-              <p class="font-medium text-gray-900 dark:text-white">
+              <p class="font-medium text-color">
                 {{ getFullName(socio) }}
               </p>
-              <p class="text-sm text-gray-500 dark:text-gray-400">
+              <p class="text-sm text-muted-color">
                 Cédula: {{ socio.ced_socio }}
               </p>
             </div>

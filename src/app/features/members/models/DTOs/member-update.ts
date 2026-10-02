@@ -1,7 +1,8 @@
 export interface MemberUpdateDto {
+  ced_socio?: string;
   estatus_socio?: string;
   fec_ingreso?: string;
-  comments?: string;
+  observaciones?: string;
   is_active?: boolean;
   
   // Campos de persona (opcionales para actualizar persona)

@@ -26,6 +26,23 @@ export interface MemberQueryParams {
   [key: string]: any;
 }
 
+export interface MemberPersonQueryParams {
+  search?: string;
+  page?: number;
+  per_page?: 10 | 25 | 50 | 100;
+  sort_by?: 'ced_persona' | 'nom_persona' | 'ape_persona';
+  sort_dir?: 'asc' | 'desc';
+}
+
+/** A person who is a member, once, with every farm they are a member of. */
+export interface MemberPersonDto {
+  ced_socio: string;
+  nom_persona: string;
+  ape_persona: string;
+  telefono: string | null;
+  fincas: { cod_finca: number; nomb_finca: string }[];
+}
+
 export interface MemberSearchParams {
   ced_socio?: string;
   cod_finca?: number;
@@ -55,7 +72,8 @@ export class MembersService {
     }
     
     if (error.status === 422) {
-      errorMessage = 'Datos de entrada inválidos';
+      // El errorInterceptor ya entrega un AppError: el texto del servidor viene en error.message
+      errorMessage = error.error?.message || error.message || 'Datos de entrada inválidos';
       if (error.error && error.error.errors) {
         errorDetails = error.error.errors;
       }
@@ -111,7 +129,7 @@ export class MembersService {
   /**
    * Obtener lista paginada de socios
    */
-  private buildQueryParams(params: MemberQueryParams): string {
+  private buildQueryParams(params: MemberQueryParams | MemberPersonQueryParams): string {
     let httpParams = new HttpParams();
     Object.entries(params).forEach(([key, value]) => {
       if (value !== undefined && value !== null && value !== '') {
@@ -119,6 +137,24 @@ export class MembersService {
       }
     });
     return httpParams.toString();
+  }
+
+  /**
+   * Members as people: one row per cédula, unlike getMembers$, which returns
+   * one row per farm membership and repeats whoever belongs to several farms.
+   */
+  getMemberPersons$(params: MemberPersonQueryParams): Observable<LaravelPaginationResponse<MemberPersonDto>> {
+    const uri = `${this.membersURL}/personas?${this.buildQueryParams(params)}`;
+
+    return this.httpClient.get<LaravelApiResponse<MemberPersonDto>>(uri).pipe(
+      map(res => {
+        if (res.status === 'success' && res.data) {
+          return res.data;
+        }
+        throw new Error('Respuesta inválida del servidor');
+      }),
+      catchError(this.handleError)
+    );
   }
 
   getMembers$(params: MemberQueryParams): Observable<LaravelPaginationResponse<MemberDto>> {

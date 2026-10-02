@@ -1,6 +1,6 @@
 import { Component, OnInit, ViewChild, OnDestroy, inject } from '@angular/core';
 import { FarmContextService } from '@core/services/farm-context.service';
-import { parseDateLocal } from '@core/utils/date-utils';
+import { formatDateLocal, parseDateLocal } from '@core/utils/date-utils';
 import { firstValueFrom, BehaviorSubject, Subject } from 'rxjs';
 import {
   takeUntil,
@@ -13,7 +13,7 @@ import { MemberDto, MemberCreateDto, MemberUpdateDto, PaginatedMembersDto } from
 import { LaravelPaginationResponse } from '../../shared/models/base-catalog-entity.interface';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { Table, TableModule } from 'primeng/table';
-import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, FormGroup, ValidatorFn, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { FileUploadModule } from 'primeng/fileupload';
 import { DialogModule } from 'primeng/dialog';
@@ -37,6 +37,9 @@ import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { TooltipModule } from 'primeng/tooltip';
 import { DatePickerModule } from 'primeng/datepicker';
+import { FarmsTableComponent } from '../animals/components/farms-table/farms-table.component';
+import { MembersTable, SocioSelectionDto } from '../farms/components/members-table/members-table';
+import { FincaDto } from '../farms/models/finca.dto';
 
 @Component({
   selector: 'app-members',
@@ -61,6 +64,8 @@ import { DatePickerModule } from 'primeng/datepicker';
     InputIconModule,
     TooltipModule,
     DatePickerModule,
+    FarmsTableComponent,
+    MembersTable,
   ],
 })
 export class Members implements OnInit, OnDestroy {
@@ -84,7 +89,15 @@ export class Members implements OnInit, OnDestroy {
   isEditMode = false;
   cols: any[] = [];
   loading = false;
+  saving = false;
   submitted = false;
+  showFarmsTable = false;
+  // Persona ya registrada elegida en la tabla de socios (en vez de escribir una nueva)
+  showPersonTable = false;
+  existingPerson: SocioSelectionDto | null = null;
+  selectedFarmLabel = '';
+  admissionDateLabel = '';
+  readonly today = new Date();
   totalRecords = 0;
   page = 1;
   perPage = 10;
@@ -144,13 +157,12 @@ export class Members implements OnInit, OnDestroy {
   private initializeForm() {
     this.memberForm = this.fb.group({
       // Campos requeridos según backend
-      ced_socio: ['', [Validators.required, Validators.maxLength(20)]],
-      cod_finca: ['', [Validators.required, Validators.maxLength(20)]],
+      ced_socio: ['', [Validators.required, Validators.maxLength(10)]],
+      cod_finca: [null as number | null, [Validators.required]],
       
       // Campos opcionales del socio
       estatus_socio: ['A'],
-      fec_ingreso: [''],
-      comments: ['', [Validators.maxLength(500)]],
+      observaciones: ['', [Validators.maxLength(500)]],
       
       // Campos obligatorios de persona
       nom_persona: ['', [Validators.required, Validators.maxLength(50)]],
@@ -283,10 +295,9 @@ export class Members implements OnInit, OnDestroy {
   openNew() {
     this.memberForm.reset({
       ced_socio: '',
-      cod_finca: '',
+      cod_finca: null,
       estatus_socio: 'A',
-      fec_ingreso: '',
-      comments: '',
+      observaciones: '',
       nom_persona: '',
       ape_persona: '',
       tel_persona: '',
@@ -299,6 +310,10 @@ export class Members implements OnInit, OnDestroy {
       cod_municipio: null,
       cod_ciudad: null
     });
+    this.selectedFarmLabel = '';
+    this.admissionDateLabel = '';
+    this.existingPerson = null;
+    this.setPersonDataRequired(true);
     this.isEditMode = false;
     this.currentMember = null;
     this.memberDialog = true;
@@ -314,13 +329,12 @@ export class Members implements OnInit, OnDestroy {
     
     this.memberForm.patchValue({
       ced_socio: member.ced_socio,
-      cod_finca: member.cod_finca || '',
+      cod_finca: member.cod_finca ?? null,
       estatus_socio: member.estatus_socio || 'A',
-      fec_ingreso: fecIngreso,
-      comments: member.comments || '',
+      observaciones: member.observaciones || '',
       nom_persona: member.persona?.nom_persona || '',
       ape_persona: member.persona?.ape_persona || '',
-      tel_persona: member.persona?.tlf_persona || '',
+      tel_persona: member.persona?.tlf_persona || member.persona?.cel_persona || '',
       email_persona: member.persona?.email_persona || '',
       dir_persona: member.persona?.dir_persona || '',
       sexo_persona: member.persona?.sexo_persona || '',
@@ -330,6 +344,10 @@ export class Members implements OnInit, OnDestroy {
       cod_municipio: null,
       cod_ciudad: null
     });
+    this.selectedFarmLabel = member.finca ? this.farmLabel(member.finca) : String(member.cod_finca ?? '');
+    this.admissionDateLabel = fecIngreso
+      ? fecIngreso.toLocaleDateString('es-VE', { day: '2-digit', month: '2-digit', year: 'numeric' })
+      : 'Sin registrar';
     this.isEditMode = true;
     this.memberDialog = true;
     this.submitted = false;
@@ -372,9 +390,53 @@ export class Members implements OnInit, OnDestroy {
 
   // Método eliminado - ya no se usa bulk delete
 
+  /** La persona ya existe: sus datos no se escriben, se asocia tal cual a la finca. */
+  onPersonSelected(person: SocioSelectionDto) {
+    this.existingPerson = person;
+    this.memberForm.patchValue({
+      ced_socio: person.ced_socio,
+      nom_persona: person.nom_persona,
+      ape_persona: person.ape_persona,
+      tel_persona: person.tlf_persona ?? '',
+    });
+    this.setPersonDataRequired(false);
+  }
+
+  clearExistingPerson() {
+    this.existingPerson = null;
+    this.memberForm.patchValue({ ced_socio: '', nom_persona: '', ape_persona: '', tel_persona: '' });
+    this.setPersonDataRequired(true);
+  }
+
+  private setPersonDataRequired(required: boolean) {
+    const validators: Record<string, ValidatorFn[]> = {
+      tel_persona: [Validators.maxLength(20)],
+      fec_nacim: [],
+      sexo_persona: [],
+    };
+    Object.entries(validators).forEach(([name, rest]) => {
+      const control = this.memberForm.get(name);
+      control?.setValidators(required ? [Validators.required, ...rest] : rest);
+      control?.updateValueAndValidity();
+    });
+  }
+
+  onFarmSelected(farm: FincaDto) {
+    this.memberForm.patchValue({ cod_finca: farm.cod_finca });
+    this.selectedFarmLabel = this.farmLabel(farm);
+  }
+
+  private farmLabel(farm: { ide_finca?: string; nomb_finca: string }): string {
+    return farm.ide_finca ? `${farm.ide_finca} · ${farm.nomb_finca}` : farm.nomb_finca;
+  }
+
   hideDialog() {
     this.memberDialog = false;
     this.memberForm.reset();
+    this.existingPerson = null;
+    this.setPersonDataRequired(true);
+    this.selectedFarmLabel = '';
+    this.admissionDateLabel = '';
     this.isEditMode = false;
     this.currentMember = null;
     this.submitted = false;
@@ -385,25 +447,16 @@ export class Members implements OnInit, OnDestroy {
     return this.memberForm.controls;
   }
 
-  private formatDateForBackend(date: any, required: boolean = false): string | undefined {
+  private formatDateForBackend(date: Date | string | null | undefined): string | undefined {
     if (!date) {
-      return required ? new Date().toISOString().split('T')[0] : undefined;
+      return undefined;
     }
-    
-    // Si es una fecha de PrimeNG DatePicker, convertir a formato YYYY-MM-DD
+
     if (date instanceof Date) {
-      return date.toISOString().split('T')[0];
+      return formatDateLocal(date);
     }
-    
-    // Si ya es string, verificar si está en formato ISO y convertir
-    if (typeof date === 'string') {
-      if (date.includes('T')) {
-        return new Date(date).toISOString().split('T')[0];
-      }
-      return date;
-    }
-    
-    return required ? new Date().toISOString().split('T')[0] : undefined;
+
+    return date.includes('T') ? formatDateLocal(new Date(date)) : date;
   }
 
   saveMember() {
@@ -419,15 +472,15 @@ export class Members implements OnInit, OnDestroy {
       return;
     }
 
-    this.loading = true;
+    this.saving = true;
     const formData = this.memberForm.value;
 
     if (this.isEditMode) {
       // Update - enviar campos que se pueden actualizar
       const updateData: MemberUpdateDto = {
+        ced_socio: formData.ced_socio.trim(),
         estatus_socio: formData.estatus_socio,
-        fec_ingreso: this.formatDateForBackend(formData.fec_ingreso),
-        comments: formData.comments,
+        observaciones: formData.observaciones,
         // Campos de persona opcionales
         nom_persona: formData.nom_persona,
         ape_persona: formData.ape_persona,
@@ -439,7 +492,7 @@ export class Members implements OnInit, OnDestroy {
       };
 
       if (!this.currentMember) {
-        this.loading = false;
+        this.saving = false;
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
@@ -461,7 +514,7 @@ export class Members implements OnInit, OnDestroy {
           next: () => {
             this.loadMembers();
             this.memberDialog = false;
-            this.loading = false;
+            this.saving = false;
             this.messageService.add({
               severity: 'success',
               summary: 'Actualizado',
@@ -471,7 +524,7 @@ export class Members implements OnInit, OnDestroy {
           },
           error: (error: any) => {
             console.error('Error updating member:', error);
-            this.loading = false;
+            this.saving = false;
 
             let errorDetail = 'Error al actualizar el socio';
             if (error.error && error.error.message) {
@@ -492,10 +545,10 @@ export class Members implements OnInit, OnDestroy {
       // Create - enviar todos los campos requeridos
       const createData: MemberCreateDto = {
         ced_socio: formData.ced_socio,
+        persona_existente: !!this.existingPerson,
         cod_finca: formData.cod_finca,
-        estatus_socio: formData.estatus_socio || 'A',
-        fec_ingreso: this.formatDateForBackend(formData.fec_ingreso),
-        comments: formData.comments,
+        estatus_socio: 'A',
+        observaciones: formData.observaciones,
         // Campos opcionales de persona para crear si no existe
         nom_persona: formData.nom_persona,
         ape_persona: formData.ape_persona,
@@ -514,7 +567,7 @@ export class Members implements OnInit, OnDestroy {
         next: () => {
           this.loadMembers();
           this.memberDialog = false;
-          this.loading = false;
+          this.saving = false;
           this.messageService.add({
             severity: 'success',
             summary: 'Creado',
@@ -524,7 +577,7 @@ export class Members implements OnInit, OnDestroy {
         },
         error: (error: any) => {
           console.error('Error creating member:', error);
-          this.loading = false;
+          this.saving = false;
 
           let errorDetail = 'Error al crear el socio';
           if (error.error && error.error.message) {

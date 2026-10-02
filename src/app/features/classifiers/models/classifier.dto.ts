@@ -33,6 +33,8 @@ export interface ClasificadorDto extends BaseCatalogEntity {
 
 export interface CreateClasificadorDto {
   ced_clasificador: string;
+  /** Persona elegida en la tabla de socios: ya existe y no se crea otra. */
+  persona_existente?: boolean;
   cod_clasificador: string;
   fec_inicio_clasif: string;
   nro_visitas?: number;

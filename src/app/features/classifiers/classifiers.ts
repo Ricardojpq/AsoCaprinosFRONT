@@ -1,6 +1,6 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, FormGroup, ValidatorFn, Validators } from '@angular/forms';
 import { Subject, takeUntil, debounceTime, distinctUntilChanged, filter } from 'rxjs';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { TableModule } from 'primeng/table';
@@ -20,6 +20,7 @@ import { LucideAngularModule, Plus, Search, Pencil, Trash, X, Save } from 'lucid
 
 import { ClasificadorDto, CreateClasificadorDto, UpdateClasificadorDto, ClasificadorFilters } from './models/classifier.dto';
 import { ClassifiersService } from './services/classifiers-service';
+import { MembersTable, SocioSelectionDto } from '../farms/components/members-table/members-table';
 import { LaravelPaginationResponse } from '../../shared/models/base-catalog-entity.interface';
 
 interface Column {
@@ -47,7 +48,8 @@ interface Column {
     TagModule,
     IconFieldModule,
     InputIconModule,
-    LucideAngularModule
+    LucideAngularModule,
+    MembersTable
   ],
   templateUrl: './classifiers.html',
   styleUrl: './classifiers.css',
@@ -75,6 +77,9 @@ export class Classifiers implements OnInit, OnDestroy {
   loading = false;
   submitted = false;
   isEditMode = false;
+  // Persona ya registrada elegida en la tabla de socios (en vez de escribir una nueva)
+  showPersonTable = false;
+  existingPerson: SocioSelectionDto | null = null;
   
   // Table configuration
   cols: Column[] = [];
@@ -286,8 +291,41 @@ export class Classifiers implements OnInit, OnDestroy {
       fec_nacim: '',
       sexo_persona: ''
     });
+    this.existingPerson = null;
+    this.setPersonDataRequired(true);
     this.submitted = false;
     this.clasificadorDialog = true;
+  }
+
+  /** La persona ya existe: sus datos no se escriben, se registra tal cual como clasificador. */
+  onPersonSelected(person: SocioSelectionDto) {
+    this.existingPerson = person;
+    this.clasificadorForm.patchValue({
+      ced_clasificador: person.ced_socio,
+      nom_persona: person.nom_persona,
+      ape_persona: person.ape_persona,
+      tel_persona: person.tlf_persona ?? '',
+    });
+    this.setPersonDataRequired(false);
+  }
+
+  clearExistingPerson() {
+    this.existingPerson = null;
+    this.clasificadorForm.patchValue({ ced_clasificador: '', nom_persona: '', ape_persona: '', tel_persona: '' });
+    this.setPersonDataRequired(true);
+  }
+
+  private setPersonDataRequired(required: boolean) {
+    const validators: Record<string, ValidatorFn[]> = {
+      tel_persona: [Validators.maxLength(20)],
+      fec_nacim: [],
+      sexo_persona: [],
+    };
+    Object.entries(validators).forEach(([name, rest]) => {
+      const control = this.clasificadorForm.get(name);
+      control?.setValidators(required ? [Validators.required, ...rest] : rest);
+      control?.updateValueAndValidity();
+    });
   }
 
   editClasificador(clasificador: any) {
@@ -363,6 +401,8 @@ export class Classifiers implements OnInit, OnDestroy {
   hideDialog() {
     this.clasificadorDialog = false;
     this.submitted = false;
+    this.existingPerson = null;
+    this.setPersonDataRequired(true);
   }
 
   saveClasificador() {
@@ -413,6 +453,7 @@ export class Classifiers implements OnInit, OnDestroy {
         // Create - incluir datos de persona para crear automáticamente si no existe
         const createData: CreateClasificadorDto = {
           ced_clasificador: formValue.ced_clasificador,
+          persona_existente: !!this.existingPerson,
           cod_clasificador: formValue.cod_clasificador,
           fec_inicio_clasif: this.formatDateForBackend(formValue.fec_inicio_clasif, true)!,
           nro_visitas: formValue.nro_visitas || 0,
@@ -458,9 +499,9 @@ export class Classifiers implements OnInit, OnDestroy {
   private handleFormErrors(error: any) {
     let errorMessage = 'Error al procesar la solicitud';
     
-    if (error.error && error.error.data) {
+    if (error.error && (error.error.errors || error.error.data)) {
       // Errores de validación del backend
-      const validationErrors = error.error.data;
+      const validationErrors = error.error.errors || error.error.data;
       const firstError = Object.values(validationErrors)[0] as string[];
       if (firstError && firstError.length > 0) {
         errorMessage = firstError[0];

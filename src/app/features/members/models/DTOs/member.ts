@@ -3,7 +3,7 @@ export interface MemberDto {
   cod_finca: number;
   estatus_socio?: string;
   fec_ingreso?: string;
-  comments?: string;
+  observaciones?: string;
   is_active: boolean;
   created_by?: number;
   updated_by?: number;
@@ -54,6 +54,7 @@ export interface MemberDto {
   
   finca?: {
     cod_finca: number;
+    ide_finca?: string;
     nomb_finca: string;
     direccion?: string;
     tlf?: string;

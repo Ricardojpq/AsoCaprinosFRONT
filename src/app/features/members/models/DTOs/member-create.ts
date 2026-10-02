@@ -3,8 +3,10 @@ export interface MemberCreateDto {
   cod_finca: number;
   estatus_socio?: string;
   fec_ingreso?: string;
-  comments?: string;
+  observaciones?: string;
   is_active?: boolean;
+  /** Persona elegida en la tabla de socios: ya existe y no se crea otra. */
+  persona_existente?: boolean;
   
   // Campos de persona (opcionales para crear persona si no existe)
   nom_persona?: string;

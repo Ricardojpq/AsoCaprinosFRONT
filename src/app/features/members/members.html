@@ -73,6 +73,12 @@
             <p-sortIcon field="ced_socio" />
           </div>
         </th>
+        <th pSortableColumn="cod_finca" style="min-width: 14rem">
+          <div class="flex items-center gap-2">
+            Finca
+            <p-sortIcon field="cod_finca" />
+          </div>
+        </th>
         <th pSortableColumn="nom_persona" style="min-width: 14rem">
           <div class="flex items-center gap-2">
             Nombre
@@ -110,16 +116,17 @@
     <ng-template #body let-member>
       <tr>
         <td>{{ member.ced_socio }}</td>
+        <td>{{ member.finca?.nomb_finca || "N/A" }}</td>
         <td>{{ member.persona?.nom_persona || "N/A" }}</td>
         <td>{{ member.persona?.ape_persona || "N/A" }}</td>
-        <td>{{ member.persona?.tlf_persona || "N/A" }}</td>
+        <td>{{ member.persona?.tlf_persona || member.persona?.cel_persona || "N/A" }}</td>
         <td>{{ member.persona?.dir_persona || "N/A" }}</td>
         <td>{{ member.persona?.email_persona || "N/A" }}</td>
         <td>
           <p-tag
             [value]="member.estatus_socio === 'A' ? 'Activo' : 'Inactivo'"
             [severity]="member.estatus_socio === 'A' ? 'success' : 'danger'"
-            [class]="member.estatus_socio === 'A' ? 'bg-white dark:bg-gray-800' : ''"
+            [class]="member.estatus_socio === 'A' ? 'bg-surface-0 dark:bg-surface-900' : ''"
           ></p-tag>
         </td>
         <td>
@@ -154,266 +161,273 @@
 
   <p-dialog
     [(visible)]="memberDialog"
-    [style]="{ width: '700px' }"
+    [style]="{ width: '720px' }"
+    [breakpoints]="{ '768px': '95vw' }"
     [header]="isEditMode ? 'Editar Socio' : 'Nuevo Socio'"
     [modal]="true"
-    [maximizable]="false"
+    [draggable]="false"
   >
     <ng-template #content>
       <form [formGroup]="memberForm" (ngSubmit)="saveMember()">
-        <div class="grid grid-cols-2 gap-4 p-4">
-          
-          <!-- Información básica -->
-          <div class="col-span-2">
-            <h5 class="text-lg font-semibold mb-3 text-primary border-b pb-2">
-              <i class="pi pi-user mr-2"></i>Información del Socio
-            </h5>
-          </div>
+        <section class="mb-4">
+          <h3 class="form-section-title">Membresía</h3>
+          @if (!isEditMode) {
+            <p class="field-help mt-0 mb-3">El socio se registra activo, con fecha de ingreso de hoy.</p>
+          }
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1">
+            <!-- Cédula del Socio -->
+            <div class="field">
+              <label for="ced_socio" class="field-required">Cédula</label>
+              <div class="flex gap-2">
+                <input
+                  type="text"
+                  pInputText
+                  id="ced_socio"
+                  formControlName="ced_socio"
+                  placeholder="Ej: V-12345678"
+                  class="flex-1 min-w-0"
+                  [readonly]="!!existingPerson"
+                  [class.ng-invalid]="f['ced_socio'].invalid && (f['ced_socio'].dirty || submitted)"
+                  [class.ng-dirty]="f['ced_socio'].dirty || submitted"
+                />
+                @if (!isEditMode) {
+                  @if (existingPerson) {
+                    <p-button
+                      label="Quitar"
+                      icon="pi pi-times"
+                      severity="secondary"
+                      [outlined]="true"
+                      (onClick)="clearExistingPerson()"
+                    />
+                  } @else {
+                    <p-button
+                      label="Elegir existente"
+                      icon="pi pi-users"
+                      severity="secondary"
+                      [outlined]="true"
+                      pTooltip="La persona ya está registrada (p. ej. es socio de otra finca)"
+                      tooltipPosition="top"
+                      (onClick)="showPersonTable = true"
+                    />
+                  }
+                }
+              </div>
+              @if (existingPerson) {
+                <small class="field-help">Persona ya registrada: se asociará a la finca. Lo que complete abajo solo llena los datos que le falten.</small>
+              } @else if (f['ced_socio'].invalid && (f['ced_socio'].dirty || submitted)) {
+                <small class="field-error">
+                  {{ f['ced_socio'].hasError('maxlength') ? 'La cédula admite hasta 10 caracteres.' : 'La cédula del socio es requerida.' }}
+                </small>
+              } @else if (isEditMode && f['ced_socio'].dirty) {
+                <small class="field-help">La cédula se corregirá en todo el sistema: sus fincas, propiedades y registros.</small>
+              }
+            </div>
 
-          <!-- Cédula del Socio -->
-          <div class="field mb-4">
-            <label for="ced_socio" class="block text-sm font-medium mb-2">
-              <i class="pi pi-id-card"></i> Cédula del Socio *
-            </label>
-            <input
-              type="text"
-              pInputText
-              id="ced_socio"
-              formControlName="ced_socio"
-              placeholder="Ej: V-12345678"
-              class="w-full"
-              [class.ng-invalid]="f['ced_socio'].invalid && (f['ced_socio'].dirty || submitted)"
-              [class.ng-dirty]="f['ced_socio'].dirty"
-            />
-            @if (f['ced_socio'].invalid && (f['ced_socio'].dirty || submitted)) {
-              <small class="text-red-500">
-                La cédula del socio es requerida.
-              </small>
+            @if (isEditMode) {
+              <!-- Status -->
+              <div class="field">
+                <label for="estatus_socio">Status</label>
+                <p-select
+                  inputId="estatus_socio"
+                  formControlName="estatus_socio"
+                  [options]="statusOptions"
+                  optionLabel="label"
+                  optionValue="value"
+                  [fluid]="true"
+                />
+              </div>
+            }
+
+            <!-- Finca -->
+            <div class="field md:col-span-2">
+              <label for="finca_socio" class="field-required">Finca</label>
+              <div class="flex gap-2">
+                <input
+                  type="text"
+                  pInputText
+                  id="finca_socio"
+                  class="flex-1 min-w-0"
+                  [value]="selectedFarmLabel"
+                  placeholder="Ninguna finca seleccionada"
+                  readonly
+                  [class.ng-invalid]="f['cod_finca'].invalid && submitted"
+                  [class.ng-dirty]="submitted"
+                />
+                @if (!isEditMode) {
+                  <p-button
+                    label="Seleccionar"
+                    icon="pi pi-search"
+                    severity="secondary"
+                    [outlined]="true"
+                    (onClick)="showFarmsTable = true"
+                  />
+                }
+              </div>
+              @if (f['cod_finca'].invalid && submitted) {
+                <small class="field-error">Seleccione la finca del socio.</small>
+              } @else if (isEditMode) {
+                <small class="field-help">La finca forma parte del registro del socio y no se puede cambiar.</small>
+              } @else {
+                <small class="field-help">Si la finca aún no está registrada, créela primero en Fincas.</small>
+              }
+            </div>
+
+            @if (isEditMode) {
+              <!-- Fecha de Ingreso -->
+              <div class="field">
+                <label for="fec_ingreso">Fecha de ingreso</label>
+                <input
+                  type="text"
+                  pInputText
+                  id="fec_ingreso"
+                  class="w-full"
+                  [value]="admissionDateLabel"
+                  readonly
+                />
+              </div>
             }
           </div>
+        </section>
 
-          <!-- Código de Finca -->
-          <div class="field mb-4">
-            <label for="cod_finca" class="block text-sm font-medium mb-2">
-              <i class="pi pi-home"></i> Código de Finca *
-            </label>
-            <input
-              type="text"
-              pInputText
-              id="cod_finca"
-              formControlName="cod_finca"
-              placeholder="Ej: F001"
-              class="w-full"
-              [class.ng-invalid]="f['cod_finca'].invalid && (f['cod_finca'].dirty || submitted)"
-              [class.ng-dirty]="f['cod_finca'].dirty"
-            />
-            @if (f['cod_finca'].invalid && (f['cod_finca'].dirty || submitted)) {
-              <small class="text-red-500">
-                El código de finca es requerido.
-              </small>
-            }
-          </div>
+        <section>
+          <h3 class="form-section-title">Datos personales</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1">
+            <!-- Nombre -->
+            <div class="field">
+              <label for="nom_persona" class="field-required">Nombre</label>
+              <input
+                type="text"
+                pInputText
+                id="nom_persona"
+                formControlName="nom_persona"
+                class="w-full"
+                [readonly]="!!existingPerson"
+                [class.ng-invalid]="f['nom_persona'].invalid && (f['nom_persona'].dirty || submitted)"
+                [class.ng-dirty]="f['nom_persona'].dirty || submitted"
+              />
+              @if (f['nom_persona'].invalid && (f['nom_persona'].dirty || submitted)) {
+                <small class="field-error">El nombre es requerido.</small>
+              }
+            </div>
 
-          <!-- Status -->
-          <div class="field mb-4">
-            <label for="estatus_socio" class="block text-sm font-medium mb-2">
-              <i class="pi pi-flag"></i> Status *
-            </label>
-            <p-select
-              id="estatus_socio"
-              formControlName="estatus_socio"
-              [options]="statusOptions"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Seleccionar estado"
-              class="w-full"
-            />
-          </div>
+            <!-- Apellido -->
+            <div class="field">
+              <label for="ape_persona" class="field-required">Apellido</label>
+              <input
+                type="text"
+                pInputText
+                id="ape_persona"
+                formControlName="ape_persona"
+                class="w-full"
+                [readonly]="!!existingPerson"
+                [class.ng-invalid]="f['ape_persona'].invalid && (f['ape_persona'].dirty || submitted)"
+                [class.ng-dirty]="f['ape_persona'].dirty || submitted"
+              />
+              @if (f['ape_persona'].invalid && (f['ape_persona'].dirty || submitted)) {
+                <small class="field-error">El apellido es requerido.</small>
+              }
+            </div>
 
-          <!-- Fecha de Ingreso -->
-          <div class="field mb-4">
-            <label for="fec_ingreso" class="block text-sm font-medium mb-2">
-              <i class="pi pi-calendar"></i> Fecha de Ingreso
-            </label>
-            <p-datepicker
-              id="fec_ingreso"
-              formControlName="fec_ingreso"
-              dateFormat="dd/mm/yy"
-              placeholder="dd/mm/aaaa"
-              class="w-full"
-              [showIcon]="true"
-            />
-          </div>
+            <!-- Sexo -->
+            <div class="field">
+              <label for="sexo_persona" [class.field-required]="!existingPerson">Sexo</label>
+              <p-select
+                inputId="sexo_persona"
+                [options]="sexoOptions"
+                formControlName="sexo_persona"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Seleccionar sexo"
+                [fluid]="true"
+                [class.ng-invalid]="f['sexo_persona'].invalid && (f['sexo_persona'].dirty || submitted)"
+                [class.ng-dirty]="f['sexo_persona'].dirty || submitted"
+              />
+              @if (f['sexo_persona'].invalid && (f['sexo_persona'].dirty || submitted)) {
+                <small class="field-error">El sexo es requerido.</small>
+              }
+            </div>
 
-          <!-- Datos de la Persona -->
-          <div class="col-span-2 mt-4">
-            <h5 class="text-lg font-semibold mb-3 text-primary border-b pb-2">
-              <i class="pi pi-user-plus mr-2"></i>Datos Personales
-            </h5>
-          </div>
+            <!-- Fecha de Nacimiento -->
+            <div class="field">
+              <label for="fec_nacim" [class.field-required]="!existingPerson">Fecha de nacimiento</label>
+              <p-datepicker
+                inputId="fec_nacim"
+                formControlName="fec_nacim"
+                dateFormat="dd/mm/yy"
+                placeholder="dd/mm/aaaa"
+                [showIcon]="true"
+                [maxDate]="today"
+                appendTo="body"
+                [fluid]="true"
+                [class.ng-invalid]="f['fec_nacim'].invalid && (f['fec_nacim'].dirty || submitted)"
+                [class.ng-dirty]="f['fec_nacim'].dirty || submitted"
+              />
+              @if (f['fec_nacim'].invalid && (f['fec_nacim'].dirty || submitted)) {
+                <small class="field-error">La fecha de nacimiento es requerida.</small>
+              }
+            </div>
 
-          <!-- Nombre -->
-          <div class="field mb-4">
-            <label for="nom_persona" class="block text-sm font-medium mb-2">
-              <i class="pi pi-user"></i> Nombre *
-            </label>
-            <input
-              type="text"
-              pInputText
-              id="nom_persona"
-              formControlName="nom_persona"
-              placeholder="Nombre de la persona"
-              class="w-full"
-              [class.ng-invalid]="f['nom_persona'].invalid && (f['nom_persona'].dirty || submitted)"
-              [class.ng-dirty]="f['nom_persona'].dirty"
-            />
-            @if (f['nom_persona'].invalid && (f['nom_persona'].dirty || submitted)) {
-              <small class="text-red-500">
-                El nombre es requerido.
-              </small>
-            }
-          </div>
+            <!-- Teléfono -->
+            <div class="field">
+              <label for="tel_persona" [class.field-required]="!existingPerson">Teléfono</label>
+              <input
+                type="tel"
+                pInputText
+                id="tel_persona"
+                formControlName="tel_persona"
+                placeholder="Ej: 0412 1234567"
+                class="w-full"
+                [class.ng-invalid]="f['tel_persona'].invalid && (f['tel_persona'].dirty || submitted)"
+                [class.ng-dirty]="f['tel_persona'].dirty || submitted"
+              />
+              @if (f['tel_persona'].invalid && (f['tel_persona'].dirty || submitted)) {
+                <small class="field-error">El teléfono es requerido.</small>
+              }
+            </div>
 
-          <!-- Apellido -->
-          <div class="field mb-4">
-            <label for="ape_persona" class="block text-sm font-medium mb-2">
-              <i class="pi pi-user"></i> Apellido *
-            </label>
-            <input
-              type="text"
-              pInputText
-              id="ape_persona"
-              formControlName="ape_persona"
-              placeholder="Apellido de la persona"
-              class="w-full"
-              [class.ng-invalid]="f['ape_persona'].invalid && (f['ape_persona'].dirty || submitted)"
-              [class.ng-dirty]="f['ape_persona'].dirty"
-            />
-            @if (f['ape_persona'].invalid && (f['ape_persona'].dirty || submitted)) {
-              <small class="text-red-500">
-                El apellido es requerido.
-              </small>
-            }
-          </div>
+            <!-- Email -->
+            <div class="field">
+              <label for="email_persona">Email</label>
+              <input
+                type="email"
+                pInputText
+                id="email_persona"
+                formControlName="email_persona"
+                placeholder="ejemplo@correo.com"
+                class="w-full"
+                [class.ng-invalid]="f['email_persona'].invalid && (f['email_persona'].dirty || submitted)"
+                [class.ng-dirty]="f['email_persona'].dirty"
+              />
+              @if (f['email_persona'].invalid && (f['email_persona'].dirty || submitted)) {
+                <small class="field-error">El formato del email no es válido.</small>
+              }
+            </div>
 
-          <!-- Teléfono -->
-          <div class="field mb-4">
-            <label for="tel_persona" class="block text-sm font-medium mb-2">
-              <i class="pi pi-phone"></i> Teléfono *
-            </label>
-            <input
-              type="text"
-              pInputText
-              id="tel_persona"
-              formControlName="tel_persona"
-              placeholder="Ej: +58 412 1234567"
-              class="w-full"
-              [class.ng-invalid]="f['tel_persona'].invalid && (f['tel_persona'].dirty || submitted)"
-              [class.ng-dirty]="f['tel_persona'].dirty"
-            />
-            @if (f['tel_persona'].invalid && (f['tel_persona'].dirty || submitted)) {
-              <small class="text-red-500">
-                El teléfono es requerido.
-              </small>
-            }
-          </div>
+            <!-- Dirección -->
+            <div class="field md:col-span-2">
+              <label for="dir_persona">Dirección</label>
+              <textarea
+                pTextarea
+                id="dir_persona"
+                formControlName="dir_persona"
+                class="w-full"
+                rows="2"
+              ></textarea>
+            </div>
 
-          <!-- Email -->
-          <div class="field mb-4">
-            <label for="email_persona" class="block text-sm font-medium mb-2">
-              <i class="pi pi-envelope"></i> Email
-            </label>
-            <input
-              type="email"
-              pInputText
-              id="email_persona"
-              formControlName="email_persona"
-              placeholder="ejemplo@correo.com"
-              class="w-full"
-              [class.ng-invalid]="f['email_persona'].invalid && (f['email_persona'].dirty || submitted)"
-              [class.ng-dirty]="f['email_persona'].dirty"
-            />
-            @if (f['email_persona'].invalid && (f['email_persona'].dirty || submitted)) {
-              <small class="text-red-500">
-                El formato del email no es válido.
-              </small>
-            }
+            <!-- Observaciones -->
+            <div class="field md:col-span-2">
+              <label for="observaciones">Observaciones</label>
+              <textarea
+                pTextarea
+                id="observaciones"
+                formControlName="observaciones"
+                class="w-full"
+                rows="2"
+              ></textarea>
+            </div>
           </div>
-
-          <!-- Sexo -->
-          <div class="field mb-4">
-            <label for="sexo_persona" class="block text-sm font-medium mb-2">
-              <i class="pi pi-users"></i> Sexo *
-            </label>
-            <p-select
-              id="sexo_persona"
-              [options]="sexoOptions"
-              formControlName="sexo_persona"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Seleccionar sexo"
-              class="w-full"
-              [class.ng-invalid]="f['sexo_persona'].invalid && (f['sexo_persona'].dirty || submitted)"
-              [class.ng-dirty]="f['sexo_persona'].dirty"
-            />
-            @if (f['sexo_persona'].invalid && (f['sexo_persona'].dirty || submitted)) {
-              <small class="text-red-500">
-                El sexo es requerido.
-              </small>
-            }
-          </div>
-
-          <!-- Fecha de Nacimiento -->
-          <div class="field mb-4">
-            <label for="fec_nacim" class="block text-sm font-medium mb-2">
-              <i class="pi pi-calendar"></i> Fecha de Nacimiento *
-            </label>
-            <p-datepicker
-              id="fec_nacim"
-              formControlName="fec_nacim"
-              dateFormat="dd/mm/yy"
-              placeholder="dd/mm/aaaa"
-              class="w-full"
-              [class.ng-invalid]="f['fec_nacim'].invalid && (f['fec_nacim'].dirty || submitted)"
-              [class.ng-dirty]="f['fec_nacim'].dirty"
-            />
-            @if (f['fec_nacim'].invalid && (f['fec_nacim'].dirty || submitted)) {
-              <small class="text-red-500">
-                La fecha de nacimiento es requerida.
-              </small>
-            }
-          </div>
-
-          <!-- Dirección -->
-          <div class="col-span-2 field mb-4">
-            <label for="dir_persona" class="block text-sm font-medium mb-2">
-              <i class="pi pi-map-marker"></i> Dirección
-            </label>
-            <textarea
-              pInputTextarea
-              id="dir_persona"
-              formControlName="dir_persona"
-              class="w-full"
-              rows="2"
-              placeholder="Dirección completa de la persona"
-            ></textarea>
-          </div>
-
-          <!-- Observaciones -->
-          <div class="col-span-2 field mb-4">
-            <label for="comments" class="block text-sm font-medium mb-2">
-              <i class="pi pi-file-edit"></i> Observaciones
-            </label>
-            <textarea
-              pInputTextarea
-              id="comments"
-              formControlName="comments"
-              class="w-full"
-              rows="2"
-              placeholder="Observaciones adicionales"
-            ></textarea>
-          </div>
-        </div>
+        </section>
       </form>
     </ng-template>
     <ng-template #footer>
@@ -422,20 +436,33 @@
           label="Cancelar"
           severity="secondary"
           [text]="true"
-          (click)="hideDialog()">
-          <lucide-icon [img]="xIcon" size="16" class="mr-2"></lucide-icon>
-        </p-button>
-        <p-button 
-          [label]="isEditMode ? 'Actualizar' : 'Crear'"
-          severity="success"
-          type="submit"
-          (click)="saveMember()"
-          [disabled]="memberForm.invalid && submitted">
-          <i class="pi pi-check mr-2"></i>
-        </p-button>
+          [disabled]="saving"
+          (onClick)="hideDialog()"
+        />
+        <p-button
+          [label]="isEditMode ? 'Guardar cambios' : 'Crear socio'"
+          icon="pi pi-check"
+          [loading]="saving"
+          (onClick)="saveMember()"
+        />
       </div>
     </ng-template>
   </p-dialog>
+
+  <app-members-table
+    mode="single"
+    title="Elegir persona ya registrada"
+    [visible]="showPersonTable"
+    (visibleChange)="showPersonTable = $event"
+    (socioSelected)="onPersonSelected($event)"
+  />
+
+  <app-farms-table
+    [visible]="showFarmsTable"
+    title="Seleccionar Finca del Socio"
+    (visibleChange)="showFarmsTable = $event"
+    (fincaSelected)="onFarmSelected($event)"
+  />
 
   <p-confirmDialog [style]="{ width: '450px' }" />
 </div>
