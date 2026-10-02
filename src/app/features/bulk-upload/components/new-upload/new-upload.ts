@@ -65,11 +65,11 @@ export class NewUpload extends BaseComponent {
   );
   readonly dropzoneClass = computed(() => {
     if (this.uploading()) {
-      return 'border-gray-300 dark:border-gray-600 opacity-60 cursor-not-allowed';
+      return 'border-surface opacity-60 cursor-not-allowed';
     }
     return this.isDragging()
       ? 'border-primary-500 bg-primary-50 dark:bg-primary-950/30 cursor-copy'
-      : 'border-gray-300 dark:border-gray-600 cursor-pointer hover:border-primary-400 hover:bg-gray-50 dark:hover:bg-gray-900/40';
+      : 'border-surface cursor-pointer hover:border-primary-400 hover:bg-emphasis';
   });
   readonly selectedOperationType = computed(
     () => this.operationTypes().find((type) => type.codigo === this.selectedOperation()) ?? null

@@ -12,8 +12,8 @@
       <!-- Resumen -->
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0">
-          <p class="m-0 text-lg font-semibold text-gray-800 dark:text-white break-all">{{ current.nombre_archivo }}</p>
-          <p class="m-0 text-sm text-gray-500 dark:text-gray-400">
+          <p class="m-0 text-lg font-semibold text-color break-all">{{ current.nombre_archivo }}</p>
+          <p class="m-0 text-sm text-muted-color">
             Carga #{{ current.id }} · {{ current.tipo_operacion_etiqueta }} · {{ current.usuario?.nombre_completo ?? '—' }}
           </p>
         </div>
@@ -24,33 +24,33 @@
 
       <dl class="grid grid-cols-1 sm:grid-cols-3 gap-3 m-0 text-sm">
         <div>
-          <dt class="text-gray-500 dark:text-gray-400">Fecha de carga</dt>
-          <dd class="m-0 font-medium text-gray-800 dark:text-gray-100">{{ current.fecha_carga | date: 'dd/MM/yyyy HH:mm' }}</dd>
+          <dt class="text-muted-color">Fecha de carga</dt>
+          <dd class="m-0 font-medium text-color">{{ current.fecha_carga | date: 'dd/MM/yyyy HH:mm' }}</dd>
         </div>
         <div>
-          <dt class="text-gray-500 dark:text-gray-400">Inicio de procesamiento</dt>
-          <dd class="m-0 font-medium text-gray-800 dark:text-gray-100">
+          <dt class="text-muted-color">Inicio de procesamiento</dt>
+          <dd class="m-0 font-medium text-color">
             {{ current.fecha_inicio_proceso ? (current.fecha_inicio_proceso | date: 'dd/MM/yyyy HH:mm') : '—' }}
           </dd>
         </div>
         <div>
-          <dt class="text-gray-500 dark:text-gray-400">Fin de procesamiento</dt>
-          <dd class="m-0 font-medium text-gray-800 dark:text-gray-100">
+          <dt class="text-muted-color">Fin de procesamiento</dt>
+          <dd class="m-0 font-medium text-color">
             {{ current.fecha_fin_proceso ? (current.fecha_fin_proceso | date: 'dd/MM/yyyy HH:mm') : '—' }}
           </dd>
         </div>
       </dl>
 
       <div class="grid grid-cols-3 gap-3">
-        <div class="rounded-lg border border-gray-200 dark:border-gray-700 p-3 text-center">
-          <p class="m-0 text-2xl font-bold tabular-nums text-gray-800 dark:text-white">{{ current.total_registros ?? '—' }}</p>
-          <p class="m-0 text-xs text-gray-500 dark:text-gray-400">Registros totales</p>
+        <div class="rounded-lg border border-surface p-3 text-center">
+          <p class="m-0 text-2xl font-bold tabular-nums text-color">{{ current.total_registros ?? '—' }}</p>
+          <p class="m-0 text-xs text-muted-color">Registros totales</p>
         </div>
-        <div class="rounded-lg border border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950/40 p-3 text-center">
+        <div class="rounded-lg border border-green-500/30 bg-green-50 dark:border-green-900 dark:bg-green-950/40 p-3 text-center">
           <p class="m-0 text-2xl font-bold tabular-nums text-green-700 dark:text-green-400">{{ isActive() ? '—' : current.registros_exitosos }}</p>
           <p class="m-0 text-xs text-green-700 dark:text-green-400">Exitosos</p>
         </div>
-        <div class="rounded-lg border border-red-200 bg-red-50 dark:border-red-900 dark:bg-red-950/40 p-3 text-center">
+        <div class="rounded-lg border border-red-500/30 bg-red-50 dark:border-red-900 dark:bg-red-950/40 p-3 text-center">
           <p class="m-0 text-2xl font-bold tabular-nums text-red-600 dark:text-red-400">{{ isActive() ? '—' : current.registros_error }}</p>
           <p class="m-0 text-xs text-red-600 dark:text-red-400">Con error</p>
         </div>
@@ -83,7 +83,7 @@
       @if (current.registros_error > 0) {
         <div class="flex flex-col gap-2">
           <h4 class="m-0! text-base! font-semibold!">Filas con errores</h4>
-          <p class="m-0 text-sm text-gray-500 dark:text-gray-400">
+          <p class="m-0 text-sm text-muted-color">
             Las filas con errores no se insertaron. Descargue el reporte, corrija los datos y súbalo como una nueva carga.
           </p>
           <p-table
@@ -121,7 +121,7 @@
                   </p-button>
                 </td>
                 <td class="font-semibold tabular-nums">{{ rowError.numero_fila }}</td>
-                <td class="text-sm text-gray-700 dark:text-gray-300 wrap-break-word">{{ rowSummary(rowError) }}</td>
+                <td class="text-sm text-color wrap-break-word">{{ rowSummary(rowError) }}</td>
                 <td>
                   <ul class="m-0 pl-4 text-sm text-red-700 dark:text-red-400 flex flex-col gap-1">
                     @for (message of rowError.errores; track $index) {
@@ -137,8 +137,8 @@
                   <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2 m-0 py-2 text-sm">
                     @for (item of rowError.dato_original_etiquetado; track item.columna) {
                       <div class="min-w-0">
-                        <dt class="text-gray-500 dark:text-gray-400">{{ item.columna }}</dt>
-                        <dd class="m-0 font-medium text-gray-800 dark:text-gray-100 wrap-break-word">{{ item.valor }}</dd>
+                        <dt class="text-muted-color">{{ item.columna }}</dt>
+                        <dd class="m-0 font-medium text-color wrap-break-word">{{ item.valor }}</dd>
                       </div>
                     }
                   </dl>

@@ -3,7 +3,7 @@
 
 <div class="p-4">
   <div class="flex justify-between items-center mb-4">
-    <h1 class="text-2xl font-bold text-gray-800">Control de Lactancia</h1>
+    <h1 class="text-2xl font-bold text-color">Control de Lactancia</h1>
   </div>
 
   <!-- Estadísticas -->
@@ -12,50 +12,50 @@
       <p-card>
         <div class="text-center">
           <div class="text-3xl font-bold text-yellow-600">{{ statistics()!.en_calostro }}</div>
-          <div class="text-sm text-gray-600">En Calostro</div>
+          <div class="text-sm text-muted-color">En Calostro</div>
         </div>
       </p-card>
       <p-card>
         <div class="text-center">
           <div class="text-3xl font-bold text-blue-600">{{ statistics()!.lactando }}</div>
-          <div class="text-sm text-gray-600">Lactando</div>
+          <div class="text-sm text-muted-color">Lactando</div>
         </div>
       </p-card>
       <p-card>
         <div class="text-center">
           <div class="text-3xl font-bold text-green-600">{{ statistics()!.destetados }}</div>
-          <div class="text-sm text-gray-600">Destetados</div>
+          <div class="text-sm text-muted-color">Destetados</div>
         </div>
       </p-card>
       <p-card>
         <div class="text-center">
-          <div class="text-3xl font-bold text-gray-600">{{ statistics()!.total }}</div>
-          <div class="text-sm text-gray-600">Total</div>
+          <div class="text-3xl font-bold text-muted-color">{{ statistics()!.total }}</div>
+          <div class="text-sm text-muted-color">Total</div>
         </div>
       </p-card>
     </div>
   }
 
   <!-- Filtros de búsqueda -->
-  <div class="grid grid-cols-6 gap-4 mb-4 p-4 bg-gray-50 rounded-lg">
+  <div class="grid grid-cols-6 gap-4 mb-4 p-4 bg-surface-50 dark:bg-surface-800 rounded-lg">
     <div>
-      <label class="block text-sm font-medium text-gray-600 mb-1">Cría</label>
+      <label class="block text-sm font-medium text-muted-color mb-1">Cría</label>
       <input type="text" pInputText [(ngModel)]="filterCria" placeholder="Código cría" class="w-full">
     </div>
     <div>
-      <label class="block text-sm font-medium text-gray-600 mb-1">Madre</label>
+      <label class="block text-sm font-medium text-muted-color mb-1">Madre</label>
       <input type="text" pInputText [(ngModel)]="filterMother" placeholder="Nombre o código" class="w-full">
     </div>
     <div>
-      <label class="block text-sm font-medium text-gray-600 mb-1">Fecha Desde</label>
+      <label class="block text-sm font-medium text-muted-color mb-1">Fecha Desde</label>
       <p-datepicker [(ngModel)]="filterStartDate" dateFormat="dd/mm/yy" [showIcon]="true" placeholder="Desde" class="w-full"></p-datepicker>
     </div>
     <div>
-      <label class="block text-sm font-medium text-gray-600 mb-1">Fecha Hasta</label>
+      <label class="block text-sm font-medium text-muted-color mb-1">Fecha Hasta</label>
       <p-datepicker [(ngModel)]="filterEndDate" dateFormat="dd/mm/yy" [showIcon]="true" placeholder="Hasta" class="w-full"></p-datepicker>
     </div>
     <div>
-      <label class="block text-sm font-medium text-gray-600 mb-1">Estado</label>
+      <label class="block text-sm font-medium text-muted-color mb-1">Estado</label>
       <p-select [options]="statusOptions" [(ngModel)]="filterStatus" optionLabel="label" optionValue="value" placeholder="Todos" class="w-full"></p-select>
     </div>
     <div class="flex items-end gap-2">
@@ -127,7 +127,7 @@
         </ng-template>
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="8" class="text-center p-4 text-gray-500">
+            <td colspan="8" class="text-center p-4 text-muted-color">
               No se encontraron registros de lactancia
             </td>
           </tr>
@@ -144,9 +144,9 @@
   [modal]="true"
   [style]="{width: '400px'}">
   <div class="flex flex-col gap-4">
-    <p class="text-gray-600">Ingrese el peso de la cría al momento del destete (opcional):</p>
+    <p class="text-muted-color">Ingrese el peso de la cría al momento del destete (opcional):</p>
     <div>
-      <label class="block text-sm font-medium text-gray-600 mb-1">Peso (kg)</label>
+      <label class="block text-sm font-medium text-muted-color mb-1">Peso (kg)</label>
       <p-inputNumber 
         [(ngModel)]="weaningWeight"
         [minFractionDigits]="2"

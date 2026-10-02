@@ -5,7 +5,7 @@
     <ng-template #start>
       <div class="flex gap-4 items-end flex-wrap">
         <div class="flex flex-col">
-          <label class="text-sm font-medium text-gray-600 mb-1">Fecha Inicio</label>
+          <label class="text-sm font-medium text-muted-color mb-1">Fecha Inicio</label>
           <p-datepicker 
             [(ngModel)]="fechaInicio"
             dateFormat="dd/mm/yy"
@@ -15,7 +15,7 @@
           </p-datepicker>
         </div>
         <div class="flex flex-col">
-          <label class="text-sm font-medium text-gray-600 mb-1">Fecha Fin</label>
+          <label class="text-sm font-medium text-muted-color mb-1">Fecha Fin</label>
           <p-datepicker 
             [(ngModel)]="fechaFin"
             dateFormat="dd/mm/yy"
@@ -105,7 +105,7 @@
       </ng-template>
       <ng-template pTemplate="emptymessage">
         <tr>
-          <td colspan="7" class="text-center p-4 text-gray-500">
+          <td colspan="7" class="text-center p-4 text-muted-color">
             No se encontraron registros de partos
           </td>
         </tr>
@@ -116,8 +116,8 @@
   <!-- Tabla de Hembras Preñadas -->
   <p-card class="mt-6">
     <ng-template pTemplate="header">
-      <div class="flex items-center gap-2 p-4 bg-pink-50 border-b">
-        <h3 class="text-lg font-semibold text-pink-800 m-0">
+      <div class="flex items-center gap-2 p-4 bg-pink-500/10 border-b">
+        <h3 class="text-lg font-semibold text-pink-700 dark:text-pink-300 m-0">
           Hembras Preñadas - Próximos Partos
         </h3>
       </div>
@@ -128,7 +128,7 @@
         <p-progressSpinner></p-progressSpinner>
       </div>
     } @else if (hembrasPregnadas().length === 0) {
-      <div class="flex flex-col items-center justify-center p-8 text-gray-500">
+      <div class="flex flex-col items-center justify-center p-8 text-muted-color">
         <lucide-icon [img]="inboxIcon" size="48" class="mb-3"></lucide-icon>
         <p>No hay hembras preñadas registradas en esta finca</p>
       </div>
@@ -165,7 +165,7 @@
                   </p-tag>
                 }
               } @else {
-                <span class="text-gray-400">-</span>
+                <span class="text-muted-color">-</span>
               }
             </td>
             <td>
@@ -196,7 +196,7 @@
     <!-- Datos básicos del parto -->
     <div class="grid grid-cols-2 gap-4">
       <div>
-        <label class="block text-sm font-medium text-gray-600 mb-1">Fecha del Parto *</label>
+        <label class="block text-sm font-medium text-muted-color mb-1">Fecha del Parto *</label>
         <p-datepicker 
           [(ngModel)]="newParto.fecha"
           dateFormat="dd/mm/yy"
@@ -206,12 +206,12 @@
         </p-datepicker>
       </div>
       <div>
-        <label class="block text-sm font-medium text-gray-600 mb-1">Responsable</label>
+        <label class="block text-sm font-medium text-muted-color mb-1">Responsable</label>
         @if (selectedResponsable()) {
-          <div class="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded-lg">
+          <div class="flex items-center justify-between p-3 bg-green-500/10 border border-green-500/30 rounded-lg">
             <div>
-              <span class="font-semibold text-green-800">{{ selectedResponsable().ced_persona }}</span>
-              <span class="text-green-700 ml-2">{{ selectedResponsable().nom_persona }} {{ selectedResponsable().ape_persona }}</span>
+              <span class="font-semibold text-green-700 dark:text-green-300">{{ selectedResponsable().ced_persona }}</span>
+              <span class="text-green-700 dark:text-green-300 ml-2">{{ selectedResponsable().nom_persona }} {{ selectedResponsable().ape_persona }}</span>
             </div>
             <p-button 
               [rounded]="true" 
@@ -237,7 +237,7 @@
     <!-- Hembras agregadas -->
     <div class="border rounded-lg p-4">
       <div class="flex items-center justify-between mb-3">
-        <h4 class="text-lg font-semibold text-pink-800 flex items-center gap-2">
+        <h4 class="text-lg font-semibold text-pink-700 dark:text-pink-300 flex items-center gap-2">
           Hembras en este Parto
           <p-badge [value]="detallesPartoTemp().length.toString()" severity="info"></p-badge>
         </h4>
@@ -250,27 +250,27 @@
       </div>
 
       @if (detallesPartoTemp().length === 0) {
-        <div class="text-center p-6 bg-gray-50 rounded-lg text-gray-500">
+        <div class="text-center p-6 bg-surface-50 dark:bg-surface-800 rounded-lg text-muted-color">
           <lucide-icon [img]="inboxIcon" size="32" class="mb-2 mx-auto"></lucide-icon>
           <p>No hay hembras agregadas. Haga clic en "Agregar Hembra" para comenzar.</p>
         </div>
       } @else {
         <!-- Resumen -->
         <div class="grid grid-cols-4 gap-3 mb-4">
-          <div class="p-3 bg-blue-50 rounded-lg text-center">
-            <p class="text-xl font-bold text-blue-800">{{ resumenDetalles().totalHembras }}</p>
+          <div class="p-3 bg-blue-500/10 rounded-lg text-center">
+            <p class="text-xl font-bold text-blue-700 dark:text-blue-300">{{ resumenDetalles().totalHembras }}</p>
             <p class="text-xs text-blue-600">Hembras</p>
           </div>
-          <div class="p-3 bg-gray-100 rounded-lg text-center">
-            <p class="text-xl font-bold text-gray-800">{{ resumenDetalles().totalCrias }}</p>
-            <p class="text-xs text-gray-600">Total Crías</p>
+          <div class="p-3 bg-surface-100 dark:bg-surface-800 rounded-lg text-center">
+            <p class="text-xl font-bold text-color">{{ resumenDetalles().totalCrias }}</p>
+            <p class="text-xs text-muted-color">Total Crías</p>
           </div>
-          <div class="p-3 bg-green-50 rounded-lg text-center">
-            <p class="text-xl font-bold text-green-800">{{ resumenDetalles().criasVivas }}</p>
+          <div class="p-3 bg-green-500/10 rounded-lg text-center">
+            <p class="text-xl font-bold text-green-700 dark:text-green-300">{{ resumenDetalles().criasVivas }}</p>
             <p class="text-xs text-green-600">Vivas</p>
           </div>
-          <div class="p-3 bg-red-50 rounded-lg text-center">
-            <p class="text-xl font-bold text-red-800">{{ resumenDetalles().criasMuertas }}</p>
+          <div class="p-3 bg-red-500/10 rounded-lg text-center">
+            <p class="text-xl font-bold text-red-700 dark:text-red-300">{{ resumenDetalles().criasMuertas }}</p>
             <p class="text-xs text-red-600">Muertas</p>
           </div>
         </div>
@@ -318,7 +318,7 @@
 
     <!-- Observaciones -->
     <div>
-      <label class="block text-sm font-medium text-gray-600 mb-1">Observaciones Generales</label>
+      <label class="block text-sm font-medium text-muted-color mb-1">Observaciones Generales</label>
       <textarea 
         pTextarea 
         [(ngModel)]="newParto.observaciones"
@@ -389,7 +389,7 @@
       </ng-template>
       <ng-template pTemplate="emptymessage">
         <tr>
-          <td colspan="4" class="text-center p-4 text-gray-500">
+          <td colspan="4" class="text-center p-4 text-muted-color">
             No se encontraron personas
           </td>
         </tr>
@@ -448,7 +448,7 @@
       </ng-template>
       <ng-template pTemplate="emptymessage">
         <tr>
-          <td colspan="5" class="text-center p-4 text-gray-500">
+          <td colspan="5" class="text-center p-4 text-muted-color">
             No hay hembras preñadas disponibles
           </td>
         </tr>
@@ -467,14 +467,14 @@
   @if (currentHembraDetalle()) {
     <div class="flex flex-col gap-4">
       <!-- Info de la hembra -->
-      <div class="p-3 bg-pink-50 border border-pink-200 rounded-lg">
-        <p class="font-semibold text-pink-800">{{ currentHembraDetalle().hembra?.nomb_animal || 'N/A' }}</p>
+      <div class="p-3 bg-pink-500/10 border border-pink-500/30 rounded-lg">
+        <p class="font-semibold text-pink-700 dark:text-pink-300">{{ currentHembraDetalle().hembra?.nomb_animal || 'N/A' }}</p>
         <p class="text-sm text-pink-600">Código: {{ currentHembraDetalle().hembra?.cod_animal || 'N/A' }}</p>
       </div>
 
       <div class="grid grid-cols-2 gap-4">
         <div>
-          <label class="block text-sm font-medium text-gray-600 mb-1">Tipo de Parto</label>
+          <label class="block text-sm font-medium text-muted-color mb-1">Tipo de Parto</label>
           <p-select 
             [options]="tiposPartoOptions"
             [(ngModel)]="currentHembraDetalle().tipo_parto"
@@ -485,7 +485,7 @@
           </p-select>
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-600 mb-1">Estado de la Madre</label>
+          <label class="block text-sm font-medium text-muted-color mb-1">Estado de la Madre</label>
           <p-select 
             [options]="estadosMadreOptions"
             [(ngModel)]="currentHembraDetalle().estado_madre_post_parto"
@@ -499,7 +499,7 @@
 
       <div>
         <div class="flex items-center justify-between mb-2">
-          <label class="text-sm font-medium text-gray-600">Crías ({{ currentHembraDetalle().crias?.length || 0 }})</label>
+          <label class="text-sm font-medium text-muted-color">Crías ({{ currentHembraDetalle().crias?.length || 0 }})</label>
           <p-button 
             [rounded]="true" 
             size="small" 
@@ -515,7 +515,7 @@
           <div class="border rounded-lg overflow-hidden">
             <table class="w-full text-sm">
               <thead>
-                <tr class="bg-gray-50">
+                <tr class="bg-surface-50 dark:bg-surface-800">
                   <th class="p-2 text-left">#</th>
                   <th class="p-2 text-left">Sexo</th>
                   <th class="p-2 text-left">Peso (kg)</th>
@@ -526,7 +526,7 @@
               </thead>
               <tbody>
                 @for (cria of currentHembraDetalle().crias; track $index; let i = $index) {
-                  <tr class="border-t hover:bg-gray-50">
+                  <tr class="border-t border-surface hover:bg-emphasis">
                     <td class="p-2">{{ i + 1 }}</td>
                     <td class="p-2">
                       <p-select 
@@ -571,14 +571,14 @@
             </table>
           </div>
         } @else {
-          <div class="p-3 bg-gray-50 rounded-lg text-center text-gray-500 text-sm">
+          <div class="p-3 bg-surface-50 dark:bg-surface-800 rounded-lg text-center text-muted-color text-sm">
             Use el botón + para agregar crías manualmente
           </div>
         }
       </div>
 
       <div>
-        <label class="block text-sm font-medium text-gray-600 mb-1">Observaciones</label>
+        <label class="block text-sm font-medium text-muted-color mb-1">Observaciones</label>
         <textarea 
           pTextarea 
           [(ngModel)]="currentHembraDetalle().observaciones"
@@ -607,20 +607,20 @@
       <!-- Info General del Parto -->
       <div class="mb-6">
         <div class="grid grid-cols-4 gap-4 mb-4">
-          <div class="p-3 bg-gray-100 rounded-lg">
-            <p class="text-sm text-gray-600">Fecha</p>
+          <div class="p-3 bg-surface-100 dark:bg-surface-800 rounded-lg">
+            <p class="text-sm text-muted-color">Fecha</p>
             <p class="font-semibold">{{ selectedParto()!.fecha | date:'dd/MM/yyyy' }}</p>
           </div>
-          <div class="p-3 bg-gray-100 rounded-lg">
-            <p class="text-sm text-gray-600">Finca</p>
+          <div class="p-3 bg-surface-100 dark:bg-surface-800 rounded-lg">
+            <p class="text-sm text-muted-color">Finca</p>
             <p class="font-semibold">{{ selectedParto()!.finca?.nomb_finca || '-' }}</p>
           </div>
-          <div class="p-3 bg-gray-100 rounded-lg">
-            <p class="text-sm text-gray-600">Responsable</p>
+          <div class="p-3 bg-surface-100 dark:bg-surface-800 rounded-lg">
+            <p class="text-sm text-muted-color">Responsable</p>
             <p class="font-semibold">{{ selectedParto()!.responsable?.nom_persona || '-' }}</p>
           </div>
-          <div class="p-3 bg-gray-100 rounded-lg">
-            <p class="text-sm text-gray-600">ID Parto</p>
+          <div class="p-3 bg-surface-100 dark:bg-surface-800 rounded-lg">
+            <p class="text-sm text-muted-color">ID Parto</p>
             <p class="font-semibold">#{{ selectedParto()!.id }}</p>
           </div>
         </div>
@@ -630,20 +630,20 @@
       <div class="mb-6">
         <h4 class="text-lg font-semibold mb-3">Resumen</h4>
         <div class="grid grid-cols-4 gap-4">
-          <div class="p-4 bg-blue-100 rounded-lg text-center">
-            <p class="text-2xl font-bold text-blue-800">{{ getResumenParto().hembras }}</p>
+          <div class="p-4 bg-blue-500/15 rounded-lg text-center">
+            <p class="text-2xl font-bold text-blue-700 dark:text-blue-300">{{ getResumenParto().hembras }}</p>
             <p class="text-sm text-blue-600">Hembras</p>
           </div>
-          <div class="p-4 bg-gray-100 rounded-lg text-center">
-            <p class="text-2xl font-bold text-gray-800">{{ getResumenParto().totalCrias }}</p>
-            <p class="text-sm text-gray-600">Total Crías</p>
+          <div class="p-4 bg-surface-100 dark:bg-surface-800 rounded-lg text-center">
+            <p class="text-2xl font-bold text-color">{{ getResumenParto().totalCrias }}</p>
+            <p class="text-sm text-muted-color">Total Crías</p>
           </div>
-          <div class="p-4 bg-green-100 rounded-lg text-center">
-            <p class="text-2xl font-bold text-green-800">{{ getResumenParto().criasVivas }}</p>
+          <div class="p-4 bg-green-500/15 rounded-lg text-center">
+            <p class="text-2xl font-bold text-green-700 dark:text-green-300">{{ getResumenParto().criasVivas }}</p>
             <p class="text-sm text-green-600">Crías Vivas</p>
           </div>
-          <div class="p-4 bg-red-100 rounded-lg text-center">
-            <p class="text-2xl font-bold text-red-800">{{ getResumenParto().criasMuertas }}</p>
+          <div class="p-4 bg-red-500/15 rounded-lg text-center">
+            <p class="text-2xl font-bold text-red-700 dark:text-red-300">{{ getResumenParto().criasMuertas }}</p>
             <p class="text-sm text-red-600">Crías Muertas</p>
           </div>
         </div>
@@ -656,9 +656,9 @@
           @for (detalle of selectedParto()!.detalles; track detalle.id) {
             <div class="mb-4 border rounded-lg overflow-hidden">
               <!-- Header del detalle -->
-              <div class="flex items-center justify-between p-3 bg-pink-50 border-b">
+              <div class="flex items-center justify-between p-3 bg-pink-500/10 border-b">
                 <div class="flex items-center gap-3">
-                  <span class="font-semibold text-pink-800">{{ detalle.hembra?.cod_animal }} - {{ detalle.hembra?.nomb_animal || 'Sin nombre' }}</span>
+                  <span class="font-semibold text-pink-700 dark:text-pink-300">{{ detalle.hembra?.cod_animal }} - {{ detalle.hembra?.nomb_animal || 'Sin nombre' }}</span>
                   <p-tag [value]="getBirthTypeLabel(detalle.tipo_parto)" severity="info" />
                   <p-tag [value]="detalle.estado_madre_post_parto || 'N/A'" [severity]="getMotherStatusSeverity(detalle.estado_madre_post_parto)" />
                 </div>
@@ -672,14 +672,14 @@
               </div>
               
               <!-- Resumen de crías -->
-              <div class="p-3 bg-gray-50 border-b">
+              <div class="p-3 bg-surface-50 dark:bg-surface-800 border-b">
                 <div class="flex gap-4 text-sm">
                   <span>Total Crías: <strong>{{ detalle.numero_crias || 0 }}</strong></span>
                   <span class="text-green-600">Vivas: <strong>{{ detalle.crias_vivas || 0 }}</strong></span>
                   <span class="text-red-600">Muertas: <strong>{{ detalle.crias_muertas || 0 }}</strong></span>
                 </div>
                 @if (detalle.observaciones) {
-                  <p class="text-sm text-gray-600 mt-1">{{ detalle.observaciones }}</p>
+                  <p class="text-sm text-muted-color mt-1">{{ detalle.observaciones }}</p>
                 }
               </div>
 
@@ -720,14 +720,14 @@
                   </ng-template>
                 </p-table>
               } @else {
-                <div class="p-3 text-center text-gray-500 text-sm">
+                <div class="p-3 text-center text-muted-color text-sm">
                   No hay crías registradas para esta hembra
                 </div>
               }
             </div>
           }
         } @else {
-          <div class="text-center p-4 text-gray-500 bg-gray-50 rounded-lg">
+          <div class="text-center p-4 text-muted-color bg-surface-50 dark:bg-surface-800 rounded-lg">
             No hay detalles registrados para este parto
           </div>
         }
@@ -735,9 +735,9 @@
 
       <!-- Observaciones generales -->
       @if (selectedParto()!.observaciones) {
-        <div class="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-          <p class="text-sm font-medium text-yellow-800">Observaciones:</p>
-          <p class="text-yellow-700">{{ selectedParto()!.observaciones }}</p>
+        <div class="mt-4 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
+          <p class="text-sm font-medium text-yellow-700 dark:text-yellow-300">Observaciones:</p>
+          <p class="text-yellow-700 dark:text-yellow-300">{{ selectedParto()!.observaciones }}</p>
         </div>
       }
     }
@@ -756,7 +756,7 @@
   [contentStyle]="{'overflow': 'visible'}">
   <div class="flex flex-col gap-4">
     <div>
-      <label class="block text-sm font-medium text-gray-600 mb-1">Fecha *</label>
+      <label class="block text-sm font-medium text-muted-color mb-1">Fecha *</label>
       <p-datePicker 
         [(ngModel)]="editParto.fecha"
         dateFormat="dd/mm/yy"
@@ -766,7 +766,7 @@
       </p-datePicker>
     </div>
     <div>
-      <label class="block text-sm font-medium text-gray-600 mb-1">Observaciones</label>
+      <label class="block text-sm font-medium text-muted-color mb-1">Observaciones</label>
       <textarea 
         pInputTextarea 
         [(ngModel)]="editParto.observaciones"
@@ -792,14 +792,14 @@
   @if (editingDetalle()) {
     <div class="flex flex-col gap-4">
       <!-- Info de la hembra -->
-      <div class="p-3 bg-pink-50 border border-pink-200 rounded-lg">
-        <p class="font-semibold text-pink-800">{{ editingDetalle().hembra?.nomb_animal || 'N/A' }}</p>
+      <div class="p-3 bg-pink-500/10 border border-pink-500/30 rounded-lg">
+        <p class="font-semibold text-pink-700 dark:text-pink-300">{{ editingDetalle().hembra?.nomb_animal || 'N/A' }}</p>
         <p class="text-sm text-pink-600">Código: {{ editingDetalle().hembra?.cod_animal || 'N/A' }}</p>
       </div>
 
       <div class="grid grid-cols-2 gap-4">
         <div>
-          <label class="block text-sm font-medium text-gray-600 mb-1">Tipo de Parto</label>
+          <label class="block text-sm font-medium text-muted-color mb-1">Tipo de Parto</label>
           <p-select 
             [options]="tiposPartoOptions"
             [(ngModel)]="editingDetalle().tipo_parto"
@@ -810,7 +810,7 @@
           </p-select>
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-600 mb-1">Estado de la Madre</label>
+          <label class="block text-sm font-medium text-muted-color mb-1">Estado de la Madre</label>
           <p-select 
             [options]="estadosMadreOptions"
             [(ngModel)]="editingDetalle().estado_madre_post_parto"
@@ -823,7 +823,7 @@
       </div>
 
       <div>
-        <label class="block text-sm font-medium text-gray-600 mb-1">Observaciones</label>
+        <label class="block text-sm font-medium text-muted-color mb-1">Observaciones</label>
         <textarea 
           pTextarea 
           [(ngModel)]="editingDetalle().observaciones"
@@ -851,13 +851,13 @@
   @if (editingCria()) {
     <div class="flex flex-col gap-4">
       <!-- Info de la cría -->
-      <div class="p-3 bg-blue-50 border border-blue-200 rounded-lg">
-        <p class="font-semibold text-blue-800">Código: {{ editingCria().codigo_provisional || 'Sin código' }}</p>
+      <div class="p-3 bg-blue-500/10 border border-blue-500/30 rounded-lg">
+        <p class="font-semibold text-blue-700 dark:text-blue-300">Código: {{ editingCria().codigo_provisional || 'Sin código' }}</p>
       </div>
 
       <div class="grid grid-cols-2 gap-4">
         <div>
-          <label class="block text-sm font-medium text-gray-600 mb-1">Sexo</label>
+          <label class="block text-sm font-medium text-muted-color mb-1">Sexo</label>
           <p-select 
             [options]="sexoOptions"
             [(ngModel)]="editingCria().sexo"
@@ -868,7 +868,7 @@
           </p-select>
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-600 mb-1">Estado al Nacer</label>
+          <label class="block text-sm font-medium text-muted-color mb-1">Estado al Nacer</label>
           <p-select 
             [options]="estadoNacimientoOptions"
             [(ngModel)]="editingCria().estado_nacimiento"
@@ -881,7 +881,7 @@
       </div>
 
       <div>
-        <label class="block text-sm font-medium text-gray-600 mb-1">Peso al Nacer (kg)</label>
+        <label class="block text-sm font-medium text-muted-color mb-1">Peso al Nacer (kg)</label>
         <p-inputNumber 
           [(ngModel)]="editingCria().peso_nacimiento"
           [min]="0"
@@ -894,7 +894,7 @@
       </div>
 
       <div>
-        <label class="block text-sm font-medium text-gray-600 mb-1">Observaciones</label>
+        <label class="block text-sm font-medium text-muted-color mb-1">Observaciones</label>
         <textarea 
           pTextarea 
           [(ngModel)]="editingCria().observaciones"

@@ -405,11 +405,11 @@ export class PedigreePage {
   }
 
   nodeBorderClass(node: PedigreeNode, gen: number): string {
-    if (node.es_externo) return 'border-dashed border-gray-300';
+    if (node.es_externo) return 'border-dashed border-surface';
     if (gen === 0) return 'border-amber-400 shadow-amber-100';
     if (node.sexo === 'M') return 'border-blue-400 shadow-blue-100';
     if (node.sexo === 'H') return 'border-pink-400 shadow-pink-100';
-    return 'border-gray-300';
+    return 'border-surface';
   }
 
   nodeHeaderBg(node: PedigreeNode, gen: number): string {
@@ -519,12 +519,12 @@ export class PedigreePage {
 
   getEstadoBadgeClass(estado: string): string {
     const map: Record<string, string> = {
-      EN_FINCA: 'bg-emerald-100 text-emerald-700',
-      VENDIDO: 'bg-blue-100 text-blue-700',
-      FALLECIDO: 'bg-gray-200 text-gray-600',
-      EXTERNO: 'bg-purple-100 text-purple-700',
+      EN_FINCA: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+      VENDIDO: 'bg-blue-500/15 text-blue-700 dark:text-blue-300',
+      FALLECIDO: 'bg-surface-200 dark:bg-surface-700 text-muted-color',
+      EXTERNO: 'bg-purple-500/15 text-purple-700 dark:text-purple-300',
     };
-    return map[estado] ?? 'bg-gray-100 text-gray-500';
+    return map[estado] ?? 'bg-surface-100 dark:bg-surface-800 text-muted-color';
   }
 
   trackByKey(_: number, n: NodeLayout): string { return n.uniqueKey; }

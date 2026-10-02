@@ -11,8 +11,8 @@ import { TooltipModule } from 'primeng/tooltip';
   template: `
     <button
       class="layout-topbar-action flex items-center justify-center w-10 h-10 rounded-lg
-             hover:bg-gray-100 dark:hover:bg-surface-800 transition-colors cursor-pointer
-             text-sm font-semibold text-gray-600 dark:text-gray-300 select-none"
+             hover:bg-emphasis transition-colors cursor-pointer
+             text-sm font-semibold text-muted-color select-none"
       [pTooltip]="current() === 'es' ? 'Switch to English' : 'Cambiar a Español'"
       tooltipPosition="bottom"
       (click)="toggle()"

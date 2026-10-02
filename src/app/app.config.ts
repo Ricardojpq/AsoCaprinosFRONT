@@ -14,7 +14,7 @@ import { authInterceptor } from '@core/interceptors/auth-interceptor';
 import { errorInterceptor } from '@core/interceptors/error-interceptor';
 import { versionInterceptor } from '@core/interceptors/version-interceptor';
 
-export const AsoPreset = definePreset({
+export const AsoPreset = definePreset(Aura, {
     semantic: {
         primary: {
             50: '#fffbf0',
@@ -27,6 +27,7 @@ export const AsoPreset = definePreset({
             700: '#e6890f',
             800: '#cc7a0d',
             900: '#b36b0b',
+            950: '#663d06',
         },
         secondary: {
             50: '#f8fafc',
@@ -88,6 +89,25 @@ export const AsoPreset = definePreset({
             800: '#1e40af',
             900: '#1e3a8a',
         },
+        colorScheme: {
+            // El dorado de marca es claro: el texto encima va oscuro, no blanco.
+            light: {
+                primary: {
+                    color: '{primary.600}',
+                    contrastColor: '#241603',
+                    hoverColor: '{primary.700}',
+                    activeColor: '{primary.800}',
+                },
+            },
+            dark: {
+                primary: {
+                    color: '{primary.400}',
+                    contrastColor: '#241603',
+                    hoverColor: '{primary.300}',
+                    activeColor: '{primary.200}',
+                },
+            },
+        },
     },
 });
 
@@ -105,7 +125,7 @@ export const appConfig: ApplicationConfig = {
     provideAnimationsAsync(),
     providePrimeNG({
       theme: {
-        preset: Aura,
+        preset: AsoPreset,
         options: {
           darkModeSelector: '.dark',
           cssLayer: {

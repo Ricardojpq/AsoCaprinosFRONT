@@ -26,8 +26,8 @@ interface DashboardData {
   imports: [CommonModule, CardModule, TagModule, TooltipModule, ProgressBarModule, LucideAngularModule],
   template: `
     <div class="p-4">
-      <h2 class="text-2xl font-bold text-gray-800 mb-1">Dashboard Reproductivo</h2>
-      <p class="text-gray-500 mb-6">KPIs consolidados del módulo de reproducción</p>
+      <h2 class="text-2xl font-bold text-color mb-1">Dashboard Reproductivo</h2>
+      <p class="text-muted-color mb-6">KPIs consolidados del módulo de reproducción</p>
 
       @if (loading()) {
         <div class="flex justify-center py-12">
@@ -36,14 +36,14 @@ interface DashboardData {
       } @else if (data()) {
         <!-- KPI Cards Row 1: Temporadas y Preñez -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <div class="bg-white rounded-xl shadow-sm border p-5">
+          <div class="bg-surface-0 dark:bg-surface-900 rounded-xl shadow-sm border p-5">
             <div class="flex items-center gap-3 mb-3">
-              <div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
+              <div class="w-10 h-10 rounded-lg bg-blue-500/15 flex items-center justify-center">
                 <lucide-icon [img]="calendarIcon" size="20" class="text-blue-600"></lucide-icon>
               </div>
               <div>
-                <p class="text-sm text-gray-500">Temporadas</p>
-                <p class="text-2xl font-bold text-gray-800">{{ data()!.temporadas.total }}</p>
+                <p class="text-sm text-muted-color">Temporadas</p>
+                <p class="text-2xl font-bold text-color">{{ data()!.temporadas.total }}</p>
               </div>
             </div>
             <div class="flex gap-2 text-xs">
@@ -52,104 +52,104 @@ interface DashboardData {
             </div>
           </div>
 
-          <div class="bg-white rounded-xl shadow-sm border p-5">
+          <div class="bg-surface-0 dark:bg-surface-900 rounded-xl shadow-sm border p-5">
             <div class="flex items-center gap-3 mb-3">
-              <div class="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center">
+              <div class="w-10 h-10 rounded-lg bg-green-500/15 flex items-center justify-center">
                 <lucide-icon [img]="heartIcon" size="20" class="text-green-600"></lucide-icon>
               </div>
               <div>
-                <p class="text-sm text-gray-500">Tasa de Preñez</p>
-                <p class="text-2xl font-bold text-green-700">{{ data()!.prenez.tasaPrenez }}%</p>
+                <p class="text-sm text-muted-color">Tasa de Preñez</p>
+                <p class="text-2xl font-bold text-green-700 dark:text-green-300">{{ data()!.prenez.tasaPrenez }}%</p>
               </div>
             </div>
             <p-progressbar [value]="data()!.prenez.tasaPrenez" [showValue]="false" styleClass="h-2" />
-            <p class="text-xs text-gray-500 mt-2">{{ data()!.prenez.prenadas }} preñadas / {{ data()!.prenez.totalDiagnosticadas }} diagnosticadas</p>
+            <p class="text-xs text-muted-color mt-2">{{ data()!.prenez.prenadas }} preñadas / {{ data()!.prenez.totalDiagnosticadas }} diagnosticadas</p>
           </div>
 
-          <div class="bg-white rounded-xl shadow-sm border p-5">
+          <div class="bg-surface-0 dark:bg-surface-900 rounded-xl shadow-sm border p-5">
             <div class="flex items-center gap-3 mb-3">
-              <div class="w-10 h-10 rounded-lg bg-purple-100 flex items-center justify-center">
+              <div class="w-10 h-10 rounded-lg bg-purple-500/15 flex items-center justify-center">
                 <lucide-icon [img]="trendingIcon" size="20" class="text-purple-600"></lucide-icon>
               </div>
               <div>
-                <p class="text-sm text-gray-500">Prolificidad</p>
-                <p class="text-2xl font-bold text-purple-700">{{ data()!.partos.prolificidad }}</p>
+                <p class="text-sm text-muted-color">Prolificidad</p>
+                <p class="text-2xl font-bold text-purple-700 dark:text-purple-300">{{ data()!.partos.prolificidad }}</p>
               </div>
             </div>
-            <p class="text-xs text-gray-500">crías/parto promedio</p>
+            <p class="text-xs text-muted-color">crías/parto promedio</p>
           </div>
 
-          <div class="bg-white rounded-xl shadow-sm border p-5">
+          <div class="bg-surface-0 dark:bg-surface-900 rounded-xl shadow-sm border p-5">
             <div class="flex items-center gap-3 mb-3">
-              <div class="w-10 h-10 rounded-lg" [ngClass]="data()!.partos.mortalidadNeonatal > 10 ? 'bg-red-100' : 'bg-emerald-100'">
+              <div class="w-10 h-10 rounded-lg" [ngClass]="data()!.partos.mortalidadNeonatal > 10 ? 'bg-red-500/15' : 'bg-emerald-500/15'">
                 <lucide-icon [img]="alertIcon" size="20" [ngClass]="data()!.partos.mortalidadNeonatal > 10 ? 'text-red-600' : 'text-emerald-600'"></lucide-icon>
               </div>
               <div>
-                <p class="text-sm text-gray-500">Mortalidad Neonatal</p>
-                <p class="text-2xl font-bold" [ngClass]="data()!.partos.mortalidadNeonatal > 10 ? 'text-red-700' : 'text-emerald-700'">{{ data()!.partos.mortalidadNeonatal }}%</p>
+                <p class="text-sm text-muted-color">Mortalidad Neonatal</p>
+                <p class="text-2xl font-bold" [ngClass]="data()!.partos.mortalidadNeonatal > 10 ? 'text-red-700 dark:text-red-300' : 'text-emerald-700 dark:text-emerald-300'">{{ data()!.partos.mortalidadNeonatal }}%</p>
               </div>
             </div>
-            <p class="text-xs text-gray-500">{{ data()!.partos.criasMuertas }} muertas / {{ data()!.partos.totalCrias }} total</p>
+            <p class="text-xs text-muted-color">{{ data()!.partos.criasMuertas }} muertas / {{ data()!.partos.totalCrias }} total</p>
           </div>
         </div>
 
         <!-- KPI Cards Row 2: Partos, Lactancia, Crías -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-          <div class="bg-white rounded-xl shadow-sm border p-5">
+          <div class="bg-surface-0 dark:bg-surface-900 rounded-xl shadow-sm border p-5">
             <div class="flex items-center gap-3 mb-4">
-              <div class="w-10 h-10 rounded-lg bg-pink-100 flex items-center justify-center">
+              <div class="w-10 h-10 rounded-lg bg-pink-500/15 flex items-center justify-center">
                 <lucide-icon [img]="babyIcon" size="20" class="text-pink-600"></lucide-icon>
               </div>
-              <h3 class="font-semibold text-gray-800">Partos</h3>
+              <h3 class="font-semibold text-color">Partos</h3>
             </div>
             <div class="space-y-2">
-              <div class="flex justify-between text-sm"><span class="text-gray-500">Total partos</span><span class="font-semibold">{{ data()!.partos.totalPartos }}</span></div>
-              <div class="flex justify-between text-sm"><span class="text-gray-500">Crías vivas</span><span class="font-semibold text-green-600">{{ data()!.partos.criasVivas }}</span></div>
-              <div class="flex justify-between text-sm"><span class="text-gray-500">Crías muertas</span><span class="font-semibold text-red-600">{{ data()!.partos.criasMuertas }}</span></div>
+              <div class="flex justify-between text-sm"><span class="text-muted-color">Total partos</span><span class="font-semibold">{{ data()!.partos.totalPartos }}</span></div>
+              <div class="flex justify-between text-sm"><span class="text-muted-color">Crías vivas</span><span class="font-semibold text-green-600">{{ data()!.partos.criasVivas }}</span></div>
+              <div class="flex justify-between text-sm"><span class="text-muted-color">Crías muertas</span><span class="font-semibold text-red-600">{{ data()!.partos.criasMuertas }}</span></div>
             </div>
           </div>
 
-          <div class="bg-white rounded-xl shadow-sm border p-5">
+          <div class="bg-surface-0 dark:bg-surface-900 rounded-xl shadow-sm border p-5">
             <div class="flex items-center gap-3 mb-4">
-              <div class="w-10 h-10 rounded-lg bg-cyan-100 flex items-center justify-center">
+              <div class="w-10 h-10 rounded-lg bg-cyan-500/15 flex items-center justify-center">
                 <lucide-icon [img]="milkIcon" size="20" class="text-cyan-600"></lucide-icon>
               </div>
-              <h3 class="font-semibold text-gray-800">Lactancia</h3>
+              <h3 class="font-semibold text-color">Lactancia</h3>
             </div>
             <div class="space-y-2">
-              <div class="flex justify-between text-sm"><span class="text-gray-500">En calostro</span><span class="font-semibold text-amber-600">{{ data()!.lactancia.enCalostro }}</span></div>
-              <div class="flex justify-between text-sm"><span class="text-gray-500">Lactando</span><span class="font-semibold text-blue-600">{{ data()!.lactancia.lactando }}</span></div>
-              <div class="flex justify-between text-sm"><span class="text-gray-500">Destetados</span><span class="font-semibold text-green-600">{{ data()!.lactancia.destetados }}</span></div>
+              <div class="flex justify-between text-sm"><span class="text-muted-color">En calostro</span><span class="font-semibold text-amber-600">{{ data()!.lactancia.enCalostro }}</span></div>
+              <div class="flex justify-between text-sm"><span class="text-muted-color">Lactando</span><span class="font-semibold text-blue-600">{{ data()!.lactancia.lactando }}</span></div>
+              <div class="flex justify-between text-sm"><span class="text-muted-color">Destetados</span><span class="font-semibold text-green-600">{{ data()!.lactancia.destetados }}</span></div>
             </div>
           </div>
 
-          <div class="bg-white rounded-xl shadow-sm border p-5">
+          <div class="bg-surface-0 dark:bg-surface-900 rounded-xl shadow-sm border p-5">
             <div class="flex items-center gap-3 mb-4">
-              <div class="w-10 h-10 rounded-lg bg-orange-100 flex items-center justify-center">
+              <div class="w-10 h-10 rounded-lg bg-orange-500/15 flex items-center justify-center">
                 <lucide-icon [img]="scissorsIcon" size="20" class="text-orange-600"></lucide-icon>
               </div>
-              <h3 class="font-semibold text-gray-800">Crías</h3>
+              <h3 class="font-semibold text-color">Crías</h3>
             </div>
             <div class="space-y-2">
-              <div class="flex justify-between text-sm"><span class="text-gray-500">Total</span><span class="font-semibold">{{ data()!.crias.totalCrias }}</span></div>
-              <div class="flex justify-between text-sm"><span class="text-gray-500">Sin tatuar</span><span class="font-semibold text-amber-600">{{ data()!.crias.sinTatuar }}</span></div>
-              <div class="flex justify-between text-sm"><span class="text-gray-500">Tatuadas</span><span class="font-semibold text-green-600">{{ data()!.crias.tatuadas }}</span></div>
+              <div class="flex justify-between text-sm"><span class="text-muted-color">Total</span><span class="font-semibold">{{ data()!.crias.totalCrias }}</span></div>
+              <div class="flex justify-between text-sm"><span class="text-muted-color">Sin tatuar</span><span class="font-semibold text-amber-600">{{ data()!.crias.sinTatuar }}</span></div>
+              <div class="flex justify-between text-sm"><span class="text-muted-color">Tatuadas</span><span class="font-semibold text-green-600">{{ data()!.crias.tatuadas }}</span></div>
             </div>
           </div>
         </div>
 
         <!-- Próximos Eventos -->
         @if (data()!.proximos_eventos.length > 0) {
-          <div class="bg-white rounded-xl shadow-sm border p-5">
-            <h3 class="font-semibold text-gray-800 mb-4">Próximos Eventos</h3>
+          <div class="bg-surface-0 dark:bg-surface-900 rounded-xl shadow-sm border p-5">
+            <h3 class="font-semibold text-color mb-4">Próximos Eventos</h3>
             <div class="space-y-3">
               @for (evento of data()!.proximos_eventos; track evento.fecha + evento.animal) {
-                <div class="flex items-center gap-3 p-3 rounded-lg" [ngClass]="evento.tipo === 'PARTO_PROXIMO' ? 'bg-pink-50' : 'bg-cyan-50'">
+                <div class="flex items-center gap-3 p-3 rounded-lg" [ngClass]="evento.tipo === 'PARTO_PROXIMO' ? 'bg-pink-500/10' : 'bg-cyan-500/10'">
                   <p-tag
                     [value]="evento.tipo === 'PARTO_PROXIMO' ? 'Parto' : 'Destete'"
                     [severity]="evento.tipo === 'PARTO_PROXIMO' ? 'warn' : 'info'" />
                   <span class="text-sm font-medium">{{ evento.animal || 'N/A' }}</span>
-                  <span class="text-sm text-gray-500 ml-auto">{{ evento.fecha }}</span>
+                  <span class="text-sm text-muted-color ml-auto">{{ evento.fecha }}</span>
                 </div>
               }
             </div>
@@ -158,8 +158,8 @@ interface DashboardData {
 
         <!-- Preñez Detalle -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
-          <div class="bg-white rounded-xl shadow-sm border p-5">
-            <h3 class="font-semibold text-gray-800 mb-4">Resultado Diagnósticos</h3>
+          <div class="bg-surface-0 dark:bg-surface-900 rounded-xl shadow-sm border p-5">
+            <h3 class="font-semibold text-color mb-4">Resultado Diagnósticos</h3>
             <div class="space-y-3">
               <div class="flex items-center gap-3">
                 <div class="w-3 h-3 rounded-full bg-green-500"></div>
@@ -167,7 +167,7 @@ interface DashboardData {
                 <span class="font-semibold">{{ data()!.prenez.prenadas }}</span>
               </div>
               <div class="flex items-center gap-3">
-                <div class="w-3 h-3 rounded-full bg-gray-400"></div>
+                <div class="w-3 h-3 rounded-full bg-surface-400"></div>
                 <span class="text-sm flex-1">Vacías</span>
                 <span class="font-semibold">{{ data()!.prenez.vacias }}</span>
               </div>
@@ -179,8 +179,8 @@ interface DashboardData {
             </div>
           </div>
 
-          <div class="bg-white rounded-xl shadow-sm border p-5">
-            <h3 class="font-semibold text-gray-800 mb-4">Temporadas por Estado</h3>
+          <div class="bg-surface-0 dark:bg-surface-900 rounded-xl shadow-sm border p-5">
+            <h3 class="font-semibold text-color mb-4">Temporadas por Estado</h3>
             <div class="space-y-3">
               <div class="flex items-center gap-3">
                 <div class="w-3 h-3 rounded-full bg-green-500"></div>
@@ -193,7 +193,7 @@ interface DashboardData {
                 <span class="font-semibold">{{ data()!.temporadas.finalizadas }}</span>
               </div>
               <div class="flex items-center gap-3">
-                <div class="w-3 h-3 rounded-full bg-gray-400"></div>
+                <div class="w-3 h-3 rounded-full bg-surface-400"></div>
                 <span class="text-sm flex-1">Canceladas</span>
                 <span class="font-semibold">{{ data()!.temporadas.canceladas }}</span>
               </div>

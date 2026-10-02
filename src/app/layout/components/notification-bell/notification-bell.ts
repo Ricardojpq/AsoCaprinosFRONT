@@ -20,7 +20,7 @@ import { ReproductiveAlertsService, ReproductiveAlert } from '@core/services/rep
         leaveActiveClass="animate-fadeout"
         leaveToClass="hidden"
         [hideOnOutsideClick]="true"
-        class="relative layout-topbar-action flex items-center justify-center w-10 h-10 rounded-lg hover:bg-gray-100 dark:hover:bg-surface-800 transition-colors cursor-pointer"
+        class="relative layout-topbar-action flex items-center justify-center w-10 h-10 rounded-lg hover:bg-emphasis transition-colors cursor-pointer"
         (click)="alertsService.fetch()"
       >
         <lucide-icon [img]="bellIcon" size="20"></lucide-icon>
@@ -41,7 +41,7 @@ import { ReproductiveAlertsService, ReproductiveAlert } from '@core/services/rep
         </div>
 
         @if (alertsService.alerts().length === 0) {
-          <div class="px-4 py-6 text-center text-gray-500 text-sm">
+          <div class="px-4 py-6 text-center text-muted-color text-sm">
             <lucide-icon [img]="bellIcon" size="24" class="mx-auto mb-2 opacity-40"></lucide-icon>
             <p>Sin alertas pendientes</p>
           </div>
@@ -51,7 +51,7 @@ import { ReproductiveAlertsService, ReproductiveAlert } from '@core/services/rep
               <li>
                 <a
                   [routerLink]="alert.ruta"
-                  class="flex items-start gap-3 px-4 py-3 hover:bg-surface-100 dark:hover:bg-surface-800 transition-colors cursor-pointer border-b border-surface/50 last:border-0"
+                  class="flex items-start gap-3 px-4 py-3 hover:bg-emphasis transition-colors cursor-pointer border-b border-surface/50 last:border-0"
                 >
                   <div class="mt-0.5 flex-shrink-0" [ngClass]="{
                     'text-amber-500': alert.severity === 'warn',
@@ -61,13 +61,13 @@ import { ReproductiveAlertsService, ReproductiveAlert } from '@core/services/rep
                     <lucide-icon [img]="alert.severity === 'warn' ? alertIcon : infoIcon" size="16"></lucide-icon>
                   </div>
                   <div class="flex-1 min-w-0">
-                    <p class="text-sm font-medium text-gray-800 dark:text-gray-200">{{ alert.mensaje }}</p>
-                    <p class="text-xs text-gray-400 mt-0.5">{{ labelTipo(alert.tipo) }}</p>
+                    <p class="text-sm font-medium text-color">{{ alert.mensaje }}</p>
+                    <p class="text-xs text-muted-color mt-0.5">{{ labelTipo(alert.tipo) }}</p>
                   </div>
                   <span class="flex-shrink-0 text-xs font-bold px-1.5 py-0.5 rounded-full" [ngClass]="{
-                    'bg-amber-100 text-amber-700': alert.severity === 'warn',
-                    'bg-red-100 text-red-700': alert.severity === 'error',
-                    'bg-blue-100 text-blue-700': alert.severity === 'info'
+                    'bg-amber-500/15 text-amber-700 dark:text-amber-300': alert.severity === 'warn',
+                    'bg-red-500/15 text-red-700 dark:text-red-300': alert.severity === 'error',
+                    'bg-blue-500/15 text-blue-700 dark:text-blue-300': alert.severity === 'info'
                   }">{{ alert.count }}</span>
                 </a>
               </li>

@@ -1,3 +1,4 @@
+@import "primeicons/primeicons.css";
 @import "tailwindcss";
 @config "../tailwind.config.ts";
 @plugin "tailwindcss-primeui";
@@ -41,16 +42,32 @@
   --p-checkbox-checked-hover-background:  var(--p-primary-hover-color);
 
   /* Light */
-  --surface-ground: var(--p-surface-100);
+  --surface-ground: color-mix(in srgb, var(--p-surface-100), var(--p-surface-200) 60%);
   --code-background: var(--p-surface-900);
   --code-color: var(--p-surface-200);
-  
+
+  /* Superficies semánticas: un solo nombre para ambos temas.
+     La escala --p-surface-* NO se invierte en modo oscuro, así que las
+     superficies se declaran aquí una vez y se redefinen abajo para .dark. */
+  --aso-surface-card: var(--p-content-background);
+  --aso-surface-sunken: var(--p-surface-50);
+  --aso-surface-inset: var(--p-form-field-disabled-background);
+  --aso-border: var(--p-content-border-color);
+  --aso-border-subtle: var(--p-surface-200);
+
+  /* Pila del sistema: se declaraba 'Lato' sin cargarla nunca, así que la UI
+     caía en Arial. Esto renderiza sin petición de red ni salto de fuente. */
+  --aso-font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
 }
 
 :root[class*='dark'] {
   --surface-ground: var(--p-surface-950);
   --code-background: var(--p-surface-800);
   --code-color: var(--p-surface-100);
+
+  --aso-surface-sunken: var(--p-surface-800);
+  --aso-border-subtle: var(--p-surface-700);
 }
 
 html {
@@ -59,7 +76,7 @@ html {
 }
 
 body {
-  font-family: 'Lato', sans-serif;
+  font-family: var(--aso-font-sans);
   color: var(--text-color);
   background-color: var(--surface-ground);
   margin: 0;
@@ -345,7 +362,9 @@ p:last-child {
   border-radius: var(--content-border-radius);
   padding: 0.5rem 1.5rem;
 
-  @apply bg-golden-200 dark:bg-golden-900/30 dark:text-white shadow-sm;
+  background: var(--aso-surface-card);
+  border: 1px solid var(--aso-border);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
 }
 
 .layout-menu {
@@ -409,7 +428,13 @@ p:last-child {
 }
 
 .layout-menu ul a.active-route {
-  font-weight: 700;
+  font-weight: 600;
+  background: var(--p-highlight-background);
+  color: var(--p-highlight-color);
+}
+
+.layout-menu ul a.active-route:hover {
+  background: var(--p-highlight-focus-background);
 }
 
 .layout-menu ul a:hover {
@@ -613,7 +638,10 @@ p:last-child {
 
   .layout-main,
   .landing-wrapper {
-    width: 1504px;
+    /* width explícito: con solo max-width, los márgenes auto encogen el hijo
+       de un flex column al ancho de su contenido en vez de estirarlo. */
+    width: 100%;
+    max-width: 2400px;
     margin-left: auto !important;
     margin-right: auto !important;
   }
@@ -880,3 +908,105 @@ p:last-child {
   background-color: rgba(34, 197, 94, 0.15) !important;
 }
 
+
+/* ========== Vocabulario de superficies y formularios ==========
+   Un mismo nombre sirve en claro y oscuro: los valores salen de los tokens
+   del tema (--p-*), no de grises fijos. Si una pantalla necesita acordarse
+   del modo oscuro para verse bien, usa estas clases en vez de dark:. */
+
+.surface-panel {
+  background: var(--aso-surface-card);
+  border: 1px solid var(--aso-border);
+  border-radius: var(--content-border-radius);
+}
+
+.surface-sunken {
+  background: var(--aso-surface-sunken);
+  border: 1px solid var(--aso-border-subtle);
+  border-radius: var(--content-border-radius);
+}
+
+.surface-divider {
+  border-color: var(--aso-border);
+}
+
+/* Título de sección dentro de un formulario o diálogo (rol "título de panel") */
+.form-section-title {
+  margin: 0 0 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--aso-border);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Bloque de campo de formulario: etiqueta, control y ayuda */
+.field {
+  margin-bottom: 1rem;
+}
+
+.field > label {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--text-color);
+  line-height: 1.4;
+}
+
+/* Marca de campo obligatorio: se lee como marca, no como texto */
+.field-required::after {
+  content: '*';
+  margin-left: 0.2em;
+  color: var(--p-red-500, #ef4444);
+  font-weight: 600;
+}
+
+.field-help {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  color: var(--text-color-secondary);
+}
+
+.field-error {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  color: var(--p-red-500, #ef4444);
+}
+
+/* Campos de solo lectura: se distinguen por superficie, no por un gris fijo */
+input[readonly].p-inputtext,
+textarea[readonly].p-textarea {
+  background: var(--aso-surface-inset);
+  color: var(--text-color-secondary);
+  cursor: default;
+}
+
+input[readonly].p-inputtext:hover,
+textarea[readonly].p-textarea:hover {
+  border-color: var(--p-form-field-border-color);
+}
+
+/* Aviso en línea (validación, advertencias) sin franja lateral */
+.inline-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid;
+  border-radius: var(--content-border-radius);
+}
+
+.inline-notice-error {
+  background: color-mix(in srgb, var(--p-red-500, #ef4444), transparent 92%);
+  border-color: color-mix(in srgb, var(--p-red-500, #ef4444), transparent 70%);
+  color: var(--text-color);
+}
+
+.inline-notice-error .inline-notice-icon {
+  color: var(--p-red-500, #ef4444);
+}

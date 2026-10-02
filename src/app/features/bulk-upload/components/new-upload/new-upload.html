@@ -14,7 +14,7 @@
 } @else {
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
     <!-- 1. Tipo de operación -->
-    <section class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5 flex flex-col gap-3">
+    <section class="bg-surface-0 dark:bg-surface-900 rounded-xl border border-surface p-5 flex flex-col gap-3">
       <header class="flex items-center gap-3">
         <span class="inline-flex items-center justify-center w-7 h-7 shrink-0 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300 text-sm font-bold">1</span>
         <h3 class="m-0! text-base! font-semibold!">Tipo de operación</h3>
@@ -35,23 +35,23 @@
           <div class="flex items-center justify-between gap-3 w-full">
             <span>{{ type.etiqueta }}</span>
             @if (!type.habilitado) {
-              <span class="text-xs text-gray-500">Próximamente</span>
+              <span class="text-xs text-muted-color">Próximamente</span>
             }
           </div>
         </ng-template>
       </p-select>
       @if (selectedOperationType(); as type) {
-        <p class="m-0 text-sm text-gray-600 dark:text-gray-400">{{ type.descripcion }}</p>
+        <p class="m-0 text-sm text-muted-color">{{ type.descripcion }}</p>
       }
     </section>
 
     <!-- 2. Plantilla -->
-    <section class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5 flex flex-col gap-3">
+    <section class="bg-surface-0 dark:bg-surface-900 rounded-xl border border-surface p-5 flex flex-col gap-3">
       <header class="flex items-center gap-3">
         <span class="inline-flex items-center justify-center w-7 h-7 shrink-0 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300 text-sm font-bold">2</span>
         <h3 class="m-0! text-base! font-semibold!">Descargue y complete la plantilla</h3>
       </header>
-      <ul class="m-0 pl-5 text-sm text-gray-600 dark:text-gray-400 flex flex-col gap-1">
+      <ul class="m-0 pl-5 text-sm text-muted-color flex flex-col gap-1">
         <li>Incluye listas desplegables con los catálogos y fincas vigentes.</li>
         <li>La fila de ejemplo nunca se procesa: puede borrarla o sobrescribirla.</li>
         <li>No modifique los encabezados de la primera fila.</li>
@@ -70,7 +70,7 @@
     </section>
 
     <!-- 3. Archivo -->
-    <section class="lg:col-span-2 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5 flex flex-col gap-4">
+    <section class="lg:col-span-2 bg-surface-0 dark:bg-surface-900 rounded-xl border border-surface p-5 flex flex-col gap-4">
       <header class="flex items-center gap-3">
         <span class="inline-flex items-center justify-center w-7 h-7 shrink-0 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300 text-sm font-bold">3</span>
         <h3 class="m-0! text-base! font-semibold!">Suba el archivo completado</h3>
@@ -100,10 +100,10 @@
           (dragleave)="onDragLeave($event)"
           (drop)="onDrop($event)">
           <lucide-icon [img]="cloudUploadIcon" [size]="40" class="text-primary-500"></lucide-icon>
-          <p class="m-0 font-medium text-gray-800 dark:text-gray-100">
+          <p class="m-0 font-medium text-color">
             Arrastre su archivo aquí o <span class="text-primary-600 dark:text-primary-400 underline">selecciónelo</span>
           </p>
-          <p id="bulk-upload-limits" class="m-0 text-sm text-gray-500 dark:text-gray-400">
+          <p id="bulk-upload-limits" class="m-0 text-sm text-muted-color">
             Solo {{ acceptedExtensions().join(', ') }} · máximo {{ formatBytes(maxSizeBytes()) }}@if (maxRows()) { · hasta {{ maxRows() }} registros}
           </p>
         </div>
@@ -111,11 +111,11 @@
         @if (selectedFile(); as file) {
           <div
             class="flex items-center gap-3 rounded-lg border px-4 py-3"
-            [class]="fileError() ? 'border-red-300 bg-red-50 dark:border-red-800 dark:bg-red-950/40' : 'border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900/40'">
+            [class]="fileError() ? 'border-red-500/40 bg-red-50 dark:border-red-800 dark:bg-red-950/40' : 'border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900/40'">
             <lucide-icon [img]="fileSpreadsheetIcon" [size]="28" [class]="fileError() ? 'text-red-500' : 'text-green-600'"></lucide-icon>
             <div class="flex-1 min-w-0">
-              <p class="m-0 font-medium text-gray-800 dark:text-gray-100 truncate" [title]="file.name">{{ file.name }}</p>
-              <p class="m-0 text-xs text-gray-500 dark:text-gray-400">{{ formatBytes(file.size) }}</p>
+              <p class="m-0 font-medium text-color truncate" [title]="file.name">{{ file.name }}</p>
+              <p class="m-0 text-xs text-muted-color">{{ formatBytes(file.size) }}</p>
             </div>
             <p-button
               [rounded]="true"
@@ -138,7 +138,7 @@
 
         @if (uploading()) {
           <div class="flex flex-col gap-2" aria-live="polite">
-            <span class="text-sm text-gray-600 dark:text-gray-400">
+            <span class="text-sm text-muted-color">
               {{ uploadProgress() < 100 ? 'Subiendo archivo… ' + uploadProgress() + '%' : 'Validando estructura del archivo…' }}
             </span>
             <p-progressbar [value]="uploadProgress()" [showValue]="false" class="h-2"></p-progressbar>
@@ -159,7 +159,7 @@
 
     @if (lastUpload(); as upload) {
       <section
-        class="lg:col-span-2 rounded-xl border border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950/40 p-5 flex flex-wrap items-center gap-4"
+        class="lg:col-span-2 rounded-xl border border-green-500/30 bg-green-50 dark:border-green-900 dark:bg-green-950/40 p-5 flex flex-wrap items-center gap-4"
         aria-live="polite">
         <lucide-icon [img]="successIcon" [size]="32" class="text-green-600"></lucide-icon>
         <div class="flex-1 min-w-64">

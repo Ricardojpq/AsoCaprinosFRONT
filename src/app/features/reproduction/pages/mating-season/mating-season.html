@@ -27,21 +27,21 @@
   </p-toolbar>
 
   <!-- Filtros de búsqueda -->
-  <div class="grid grid-cols-5 gap-4 mb-4 p-4 bg-gray-50 rounded-lg">
+  <div class="grid grid-cols-5 gap-4 mb-4 p-4 bg-surface-50 dark:bg-surface-800 rounded-lg">
     <div>
-      <label class="block text-sm font-medium text-gray-600 mb-1">Buscar</label>
+      <label class="block text-sm font-medium text-muted-color mb-1">Buscar</label>
       <input type="text" pInputText [(ngModel)]="filterSearch" placeholder="ID, nombre o código macho" class="w-full">
     </div>
     <div>
-      <label class="block text-sm font-medium text-gray-600 mb-1">Fecha Inicio</label>
+      <label class="block text-sm font-medium text-muted-color mb-1">Fecha Inicio</label>
       <p-datepicker [(ngModel)]="filterStartDate" dateFormat="dd/mm/yy" [showIcon]="true" placeholder="Desde" class="w-full"></p-datepicker>
     </div>
     <div>
-      <label class="block text-sm font-medium text-gray-600 mb-1">Fecha Fin</label>
+      <label class="block text-sm font-medium text-muted-color mb-1">Fecha Fin</label>
       <p-datepicker [(ngModel)]="filterEndDate" dateFormat="dd/mm/yy" [showIcon]="true" placeholder="Hasta" class="w-full"></p-datepicker>
     </div>
     <div>
-      <label class="block text-sm font-medium text-gray-600 mb-1">Estado</label>
+      <label class="block text-sm font-medium text-muted-color mb-1">Estado</label>
       <p-select [options]="statusOptions" [(ngModel)]="filterStatus" optionLabel="label" optionValue="value" placeholder="Todos" class="w-full"></p-select>
     </div>
     <div class="flex items-end gap-2">
@@ -154,7 +154,7 @@
         </ng-template>
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="8" class="text-center p-4 text-gray-500">
+            <td colspan="8" class="text-center p-4 text-muted-color">
               No se encontraron seasons de monta
             </td>
           </tr>
@@ -174,27 +174,27 @@
   <div class="grid grid-cols-2 gap-6">
     <!-- Columna Izquierda: Datos básicos -->
     <div class="flex flex-col gap-4">
-      <h4 class="text-lg font-semibold text-gray-700 border-b pb-2">Datos de la Temporada</h4>
+      <h4 class="text-lg font-semibold text-color border-b pb-2">Datos de la Temporada</h4>
       
       <!-- Finca seleccionada -->
       <div>
-        <label class="block text-sm font-medium text-gray-600 mb-1">Finca</label>
-        <div class="p-3 bg-gray-100 rounded-lg">
+        <label class="block text-sm font-medium text-muted-color mb-1">Finca</label>
+        <div class="p-3 bg-surface-100 dark:bg-surface-800 rounded-lg">
           <span class="font-semibold">Finca #{{ selectedFarm }}</span>
-          <span class="text-sm text-gray-500 ml-2">(Seleccionada desde el menú superior)</span>
+          <span class="text-sm text-muted-color ml-2">(Seleccionada desde el menú superior)</span>
         </div>
       </div>
 
       <!-- Macho Reproductor con botón de selección -->
       <div>
-        <label class="block text-sm font-medium text-gray-600 mb-1">Macho Reproductor *</label>
+        <label class="block text-sm font-medium text-muted-color mb-1">Macho Reproductor *</label>
         @if (selectedMacho()) {
-          <div class="flex items-center justify-between p-3 bg-blue-50 border border-blue-200 rounded-lg">
+          <div class="flex items-center justify-between p-3 bg-blue-500/10 border border-blue-500/30 rounded-lg">
             <div>
-              <span class="font-semibold text-blue-800">{{ selectedMacho().nomb_animal || selectedMacho().cod_animal }}</span>
+              <span class="font-semibold text-blue-700 dark:text-blue-300">{{ selectedMacho().nomb_animal || selectedMacho().cod_animal }}</span>
               <span class="text-sm text-blue-600 ml-2">({{ selectedMacho().cod_animal }})</span>
               @if (selectedMacho().raza) {
-                <span class="text-sm text-gray-500 ml-2">| {{ selectedMacho().raza.descripcion }}</span>
+                <span class="text-sm text-muted-color ml-2">| {{ selectedMacho().raza.descripcion }}</span>
               }
             </div>
             <p-button 
@@ -219,7 +219,7 @@
 
       <!-- Fecha de Inicio -->
       <div>
-        <label class="block text-sm font-medium text-gray-600 mb-1">Fecha de Inicio *</label>
+        <label class="block text-sm font-medium text-muted-color mb-1">Fecha de Inicio *</label>
         <p-datepicker 
           [(ngModel)]="newSeason.fecha_inicio"
           dateFormat="dd/mm/yy"
@@ -232,7 +232,7 @@
 
       <!-- Modalidad de Corral -->
       <div>
-        <label class="block text-sm font-medium text-gray-600 mb-1">Modalidad de Corral *</label>
+        <label class="block text-sm font-medium text-muted-color mb-1">Modalidad de Corral *</label>
         <p-select 
           [options]="modalidadCorralOptions"
           [(ngModel)]="newSeason.modalidad_corral"
@@ -245,7 +245,7 @@
 
       <!-- Corral -->
       <div>
-        <label class="block text-sm font-medium text-gray-600 mb-1">Corral</label>
+        <label class="block text-sm font-medium text-muted-color mb-1">Corral</label>
         <p-select 
           [options]="corrales()"
           [(ngModel)]="newSeason.corral_id"
@@ -260,7 +260,7 @@
 
       <!-- Observaciones -->
       <div>
-        <label class="block text-sm font-medium text-gray-600 mb-1">Observaciones</label>
+        <label class="block text-sm font-medium text-muted-color mb-1">Observaciones</label>
         <textarea 
           pInputTextarea 
           [(ngModel)]="newSeason.observaciones"
@@ -272,16 +272,16 @@
 
       <!-- Lista de Hembras Seleccionadas -->
       <div>
-        <label class="block text-sm font-medium text-gray-600 mb-1">
+        <label class="block text-sm font-medium text-muted-color mb-1">
           Hembras Seleccionadas ({{ selectedFemales().length }})
         </label>
         @if (selectedFemales().length > 0) {
           <div class="max-h-48 overflow-y-auto border rounded-lg">
             @for (hembra of selectedFemales(); track hembra.id) {
-              <div class="flex items-center justify-between p-2 border-b last:border-b-0 hover:bg-pink-50">
+              <div class="flex items-center justify-between p-2 border-b last:border-b-0 hover:bg-pink-500/10">
                 <div>
-                  <span class="font-medium text-pink-800">{{ hembra.nomb_animal || hembra.cod_animal }}</span>
-                  <span class="text-sm text-gray-500 ml-2">{{ hembra.raza?.descripcion || '' }}</span>
+                  <span class="font-medium text-pink-700 dark:text-pink-300">{{ hembra.nomb_animal || hembra.cod_animal }}</span>
+                  <span class="text-sm text-muted-color ml-2">{{ hembra.raza?.descripcion || '' }}</span>
                 </div>
                 <p-button 
                   [rounded]="true" 
@@ -296,7 +296,7 @@
             }
           </div>
         } @else {
-          <div class="p-3 bg-gray-50 rounded-lg text-center text-gray-500 text-sm">
+          <div class="p-3 bg-surface-50 dark:bg-surface-800 rounded-lg text-center text-muted-color text-sm">
             Seleccione hembras de la tabla →
           </div>
         }
@@ -305,10 +305,10 @@
 
     <!-- Columna Derecha: Selección de Hembras -->
     <div class="flex flex-col gap-3">
-      <h4 class="text-lg font-semibold text-pink-700 border-b pb-2">Seleccionar Hembras</h4>
+      <h4 class="text-lg font-semibold text-pink-700 dark:text-pink-300 border-b pb-2">Seleccionar Hembras</h4>
       
-      <div class="mb-4 p-3 bg-pink-50 border border-pink-200 rounded-lg">
-        <p class="text-pink-800 text-sm">
+      <div class="mb-4 p-3 bg-pink-500/10 border border-pink-500/30 rounded-lg">
+        <p class="text-pink-700 dark:text-pink-300 text-sm">
           <strong>Nota:</strong> Solo se muestran hembras con estado reproductivo <strong>CELO</strong>, etapa evolutiva (CABRA/CABRITONA) y estatus general ACTIVO.
         </p>
       </div>
@@ -358,7 +358,7 @@
           <p-progressSpinner></p-progressSpinner>
         </div>
       } @else if (filteredFemales.length === 0) {
-        <div class="text-center p-6 text-gray-500 bg-gray-50 rounded-lg">
+        <div class="text-center p-6 text-muted-color bg-surface-50 dark:bg-surface-800 rounded-lg">
           <p>No hay hembras disponibles</p>
           <p class="text-sm">Verifique que existan hembras elegibles para monta</p>
         </div>
@@ -401,7 +401,7 @@
   </div>
   <ng-template pTemplate="footer">
     <div class="flex justify-between items-center w-full">
-      <span class="text-sm text-gray-600">
+      <span class="text-sm text-muted-color">
         {{ selectedFemales().length }} hembra(s) seleccionada(s)
       </span>
       <div class="flex gap-2">
@@ -444,7 +444,7 @@
         <p-progressSpinner></p-progressSpinner>
       </div>
     } @else if (filteredMales.length === 0) {
-      <div class="text-center p-8 text-gray-500">
+      <div class="text-center p-8 text-muted-color">
         <p class="text-lg mb-2">No hay machos reproductores disponibles</p>
         <p class="text-sm">Verifique que existan machos activos con estado reproductivo adecuado</p>
       </div>
@@ -497,8 +497,8 @@
   [modal]="true"
   [style]="{width: '950px', maxHeight: '90vh'}">
   <ng-template #content>
-    <div class="mb-4 p-3 bg-pink-50 border border-pink-200 rounded-lg">
-      <p class="text-pink-800 text-sm">
+    <div class="mb-4 p-3 bg-pink-500/10 border border-pink-500/30 rounded-lg">
+      <p class="text-pink-700 dark:text-pink-300 text-sm">
         <strong>Nota:</strong> Solo se muestran hembras que cumplen con los criterios de selección:
         etapa evolutiva (Oveja/Borrega), estado reproductivo CELO, y estatus ACTIVO.
       </p>
@@ -540,7 +540,7 @@
         <p-progressSpinner></p-progressSpinner>
       </div>
     } @else if (filteredFemales.length === 0) {
-      <div class="text-center p-8 text-gray-500">
+      <div class="text-center p-8 text-muted-color">
         <p class="text-lg mb-2">No hay hembras disponibles</p>
         <p class="text-sm">No se encontraron hembras que cumplan los criterios de selección para monta</p>
       </div>
@@ -586,8 +586,8 @@
       </p-table>
     }
 
-    <div class="mt-4 p-3 bg-gray-100 rounded-lg flex justify-between items-center">
-      <span class="text-gray-700">
+    <div class="mt-4 p-3 bg-surface-100 dark:bg-surface-800 rounded-lg flex justify-between items-center">
+      <span class="text-color">
         <strong>{{ selectedFemales().length }}</strong> hembras seleccionadas
       </span>
     </div>
@@ -614,16 +614,16 @@
     @if (selectedSeason()) {
       <!-- Info del Macho -->
       <div class="mb-6">
-        <h4 class="text-lg font-semibold mb-3 text-blue-800 flex items-center gap-2">
+        <h4 class="text-lg font-semibold mb-3 text-blue-700 dark:text-blue-300 flex items-center gap-2">
           <span class="w-3 h-3 bg-blue-500 rounded-full"></span>
           Macho Reproductor
         </h4>
-        <div class="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+        <div class="p-4 bg-blue-500/10 border border-blue-500/30 rounded-lg">
           <div class="flex items-center gap-4">
             <div class="flex-1">
-              <p class="text-xl font-bold text-blue-900">{{ selectedSeason()!.macho?.nomb_animal || selectedSeason()!.macho?.cod_animal || '-' }}</p>
-              <p class="text-sm text-blue-700">Código: {{ selectedSeason()!.macho?.cod_animal || '-' }}</p>
-              <p class="text-sm text-gray-600">Raza: {{ selectedSeason()!.macho?.raza?.descripcion || '-' }}</p>
+              <p class="text-xl font-bold text-blue-700 dark:text-blue-300">{{ selectedSeason()!.macho?.nomb_animal || selectedSeason()!.macho?.cod_animal || '-' }}</p>
+              <p class="text-sm text-blue-700 dark:text-blue-300">Código: {{ selectedSeason()!.macho?.cod_animal || '-' }}</p>
+              <p class="text-sm text-muted-color">Raza: {{ selectedSeason()!.macho?.raza?.descripcion || '-' }}</p>
             </div>
             <p-tag [value]="selectedSeason()!.estado" [severity]="getStatusSeverity(selectedSeason()!.estado)"></p-tag>
           </div>
@@ -632,20 +632,20 @@
 
       <!-- Lista de Hembras Asignadas -->
       <div>
-        <h4 class="text-lg font-semibold mb-3 text-pink-800 flex items-center gap-2">
+        <h4 class="text-lg font-semibold mb-3 text-pink-700 dark:text-pink-300 flex items-center gap-2">
           <span class="w-3 h-3 bg-pink-500 rounded-full"></span>
           Hembras Asignadas ({{ selectedSeason()!.hembras?.length || 0 }})
         </h4>
         @if (selectedSeason()!.hembras && selectedSeason()!.hembras!.length > 0) {
           <div class="border rounded-lg overflow-hidden">
             @for (hembra of selectedSeason()!.hembras; track hembra.id) {
-              <div class="flex items-center justify-between p-3 border-b last:border-b-0 hover:bg-pink-50">
+              <div class="flex items-center justify-between p-3 border-b last:border-b-0 hover:bg-pink-500/10">
                 <div class="flex-1">
-                  <span class="font-semibold text-gray-800">{{ hembra.hembra?.nomb_animal || hembra.hembra?.cod_animal || '-' }}</span>
-                  <span class="text-sm text-gray-500 ml-2">({{ hembra.hembra?.cod_animal }})</span>
+                  <span class="font-semibold text-color">{{ hembra.hembra?.nomb_animal || hembra.hembra?.cod_animal || '-' }}</span>
+                  <span class="text-sm text-muted-color ml-2">({{ hembra.hembra?.cod_animal }})</span>
                 </div>
                 <div class="flex items-center gap-3">
-                  <span class="text-sm text-gray-500">{{ hembra.fecha_monta | date:'dd/MM/yyyy' }}</span>
+                  <span class="text-sm text-muted-color">{{ hembra.fecha_monta | date:'dd/MM/yyyy' }}</span>
                   <p-tag 
                     [value]="hembra.estado_reproduccion" 
                     [severity]="getReproductionStatusSeverity(hembra.estado_reproduccion)">
@@ -655,7 +655,7 @@
             }
           </div>
         } @else {
-          <div class="text-center p-4 text-gray-500 bg-gray-50 rounded-lg">
+          <div class="text-center p-4 text-muted-color bg-surface-50 dark:bg-surface-800 rounded-lg">
             No hay hembras asignadas a esta temporada
           </div>
         }
@@ -679,20 +679,20 @@
       <div class="mb-6">
         <h4 class="text-lg font-semibold mb-3">Resumen de Resultados</h4>
         <div class="grid grid-cols-4 gap-4">
-          <div class="p-4 bg-gray-100 rounded-lg text-center">
-            <p class="text-2xl font-bold text-gray-800">{{ getSummaryResults().total }}</p>
-            <p class="text-sm text-gray-600">Total Hembras</p>
+          <div class="p-4 bg-surface-100 dark:bg-surface-800 rounded-lg text-center">
+            <p class="text-2xl font-bold text-color">{{ getSummaryResults().total }}</p>
+            <p class="text-sm text-muted-color">Total Hembras</p>
           </div>
-          <div class="p-4 bg-green-100 rounded-lg text-center">
-            <p class="text-2xl font-bold text-green-800">{{ getSummaryResults().prenadas }}</p>
+          <div class="p-4 bg-green-500/15 rounded-lg text-center">
+            <p class="text-2xl font-bold text-green-700 dark:text-green-300">{{ getSummaryResults().prenadas }}</p>
             <p class="text-sm text-green-600">Preñadas</p>
           </div>
-          <div class="p-4 bg-gray-200 rounded-lg text-center">
-            <p class="text-2xl font-bold text-gray-700">{{ getSummaryResults().vacias }}</p>
-            <p class="text-sm text-gray-600">Vacías</p>
+          <div class="p-4 bg-surface-200 dark:bg-surface-700 rounded-lg text-center">
+            <p class="text-2xl font-bold text-color">{{ getSummaryResults().vacias }}</p>
+            <p class="text-sm text-muted-color">Vacías</p>
           </div>
-          <div class="p-4 bg-yellow-100 rounded-lg text-center">
-            <p class="text-2xl font-bold text-yellow-800">{{ getSummaryResults().enMonta }}</p>
+          <div class="p-4 bg-yellow-500/15 rounded-lg text-center">
+            <p class="text-2xl font-bold text-yellow-700 dark:text-yellow-300">{{ getSummaryResults().enMonta }}</p>
             <p class="text-sm text-yellow-600">Sin Confirmar</p>
           </div>
         </div>
@@ -734,7 +734,7 @@
             </ng-template>
           </p-table>
         } @else {
-          <div class="text-center p-4 text-gray-500 bg-gray-50 rounded-lg">
+          <div class="text-center p-4 text-muted-color bg-surface-50 dark:bg-surface-800 rounded-lg">
             No hay hembras registradas en esta temporada
           </div>
         }
@@ -779,12 +779,12 @@
       @if (femaleFound()) {
         <div class="border rounded-lg overflow-hidden">
           <!-- Info de la hembra -->
-          <div class="p-4 bg-pink-50 border-b">
-            <h5 class="font-semibold text-pink-800 mb-2">Hembra Encontrada</h5>
+          <div class="p-4 bg-pink-500/10 border-b">
+            <h5 class="font-semibold text-pink-700 dark:text-pink-300 mb-2">Hembra Encontrada</h5>
             <div class="flex items-center gap-4">
               <div class="flex-1">
                 <p class="text-lg font-bold">{{ femaleFound().hembra?.nomb_animal || femaleFound().hembra?.cod_animal }}</p>
-                <p class="text-sm text-gray-600">Código: {{ femaleFound().hembra?.cod_animal }}</p>
+                <p class="text-sm text-muted-color">Código: {{ femaleFound().hembra?.cod_animal }}</p>
               </div>
               <p-tag 
                 [value]="femaleFound().estadoReproduction" 
@@ -794,24 +794,24 @@
           </div>
           
           <!-- Info del macho asignado -->
-          <div class="p-4 bg-blue-50">
-            <h5 class="font-semibold text-blue-800 mb-2">Asignada al Macho</h5>
+          <div class="p-4 bg-blue-500/10">
+            <h5 class="font-semibold text-blue-700 dark:text-blue-300 mb-2">Asignada al Macho</h5>
             <div class="flex items-center gap-4">
               <div class="flex-1">
-                <p class="text-lg font-bold text-blue-900">{{ femaleFound().macho?.nomb_animal || femaleFound().macho?.cod_animal }}</p>
-                <p class="text-sm text-gray-600">Código: {{ femaleFound().macho?.cod_animal }}</p>
-                <p class="text-sm text-gray-500">Temporada #{{ femaleFound().temporada?.id }}</p>
+                <p class="text-lg font-bold text-blue-700 dark:text-blue-300">{{ femaleFound().macho?.nomb_animal || femaleFound().macho?.cod_animal }}</p>
+                <p class="text-sm text-muted-color">Código: {{ femaleFound().macho?.cod_animal }}</p>
+                <p class="text-sm text-muted-color">Temporada #{{ femaleFound().temporada?.id }}</p>
               </div>
               <div class="text-right">
-                <p class="text-sm text-gray-600">Fecha de Monta</p>
+                <p class="text-sm text-muted-color">Fecha de Monta</p>
                 <p class="font-semibold">{{ femaleFound().fechaMonta | date:'dd/MM/yyyy' }}</p>
               </div>
             </div>
           </div>
         </div>
       } @else if (searchFemaleTerm && !loadingSearch()) {
-        <div class="text-center p-6 bg-gray-50 rounded-lg">
-          <p class="text-gray-500">Ingrese el nombre o código de una hembra y presione buscar</p>
+        <div class="text-center p-6 bg-surface-50 dark:bg-surface-800 rounded-lg">
+          <p class="text-muted-color">Ingrese el nombre o código de una hembra y presione buscar</p>
         </div>
       }
     </div>
@@ -831,12 +831,12 @@
   
   <ng-template pTemplate="content">
     <div class="flex flex-col gap-4">
-      <p class="text-gray-700">
+      <p class="text-color">
         Seleccione los corrales destino para reubicar a los animales al finalizar la temporada.
       </p>
 
       <div>
-        <label class="block text-sm font-medium text-gray-600 mb-1">Corral Destino para Hembras *</label>
+        <label class="block text-sm font-medium text-muted-color mb-1">Corral Destino para Hembras *</label>
         <p-select 
           [options]="corrales()"
           [(ngModel)]="corralDestinoHembrasId"
@@ -849,7 +849,7 @@
       </div>
 
       <div>
-        <label class="block text-sm font-medium text-gray-600 mb-1">Corral Destino para Macho *</label>
+        <label class="block text-sm font-medium text-muted-color mb-1">Corral Destino para Macho *</label>
         <p-select 
           [options]="corrales()"
           [(ngModel)]="corralDestinoMachoId"

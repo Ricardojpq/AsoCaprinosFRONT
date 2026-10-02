@@ -62,8 +62,8 @@ interface ApiResponse<T> {
     <div class="p-4">
       <div class="flex justify-between items-center mb-4">
         <div>
-          <h2 class="text-2xl font-bold text-gray-800 m-0">Corrales</h2>
-          <p class="text-gray-600 mt-1">Gestión de corrales de la finca</p>
+          <h2 class="text-2xl font-bold text-color m-0">Corrales</h2>
+          <p class="text-muted-color mt-1">Gestión de corrales de la finca</p>
         </div>
         <p-button label="Nuevo Corral" icon="pi pi-plus" (onClick)="openCreateDialog()"></p-button>
       </div>
@@ -110,7 +110,7 @@ interface ApiResponse<T> {
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="6" class="text-center text-gray-500">No hay corrales registrados</td></tr>
+          <tr><td colspan="6" class="text-center text-muted-color">No hay corrales registrados</td></tr>
         </ng-template>
       </p-table>
     </div>
@@ -125,15 +125,15 @@ interface ApiResponse<T> {
       <ng-template pTemplate="content">
         <div class="flex flex-col gap-4">
           <div>
-            <label class="block text-sm font-medium text-gray-600 mb-1">Nombre *</label>
+            <label class="block text-sm font-medium text-muted-color mb-1">Nombre *</label>
             <input type="text" pInputText [(ngModel)]="form.nombre" placeholder="Nombre del corral" class="w-full">
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-600 mb-1">Descripción</label>
+            <label class="block text-sm font-medium text-muted-color mb-1">Descripción</label>
             <textarea pTextarea [(ngModel)]="form.descripcion" rows="2" placeholder="Descripción opcional" class="w-full"></textarea>
           </div>
           <div>
-            <label class="block text-sm font-medium text-gray-600 mb-1">Capacidad</label>
+            <label class="block text-sm font-medium text-muted-color mb-1">Capacidad</label>
             <input type="number" pInputText [(ngModel)]="form.capacidad" placeholder="Número de animales" class="w-full">
           </div>
         </div>

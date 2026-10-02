@@ -20,7 +20,7 @@
     @for (item of menuItems; track $index) {
     <a
       [routerLink]="item.path"
-      class=" px-[0.50rem] py-[0.75rem] rounded-md text-sm font-medium transition-colors hover:bg-gray-100 dark:hover:bg-[#27272a]"
+      class=" px-[0.50rem] py-[0.75rem] rounded-md text-sm font-medium transition-colors hover:bg-emphasis"
       routerLinkActive="!font-bold text-golden-500 bg-golden-100 text-golden-800 dark:bg-golden-900/30 dark:text-golden-300"
       [routerLinkActiveOptions]="{ exact: true }"
     >

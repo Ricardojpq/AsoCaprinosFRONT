@@ -18,7 +18,7 @@ import { AnimalFilters } from '../../models/interfaces/animal-filters.interface'
       <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-3 p-2">
         <!-- Sexo -->
         <div class="field">
-          <label class="block text-sm font-medium text-gray-600 mb-1">Sexo</label>
+          <label class="block text-sm font-medium text-muted-color mb-1">Sexo</label>
           <p-select
             [options]="sexOptions"
             [(ngModel)]="filters.sexo_animal"
@@ -32,7 +32,7 @@ import { AnimalFilters } from '../../models/interfaces/animal-filters.interface'
 
         <!-- Raza -->
         <div class="field">
-          <label class="block text-sm font-medium text-gray-600 mb-1">Raza</label>
+          <label class="block text-sm font-medium text-muted-color mb-1">Raza</label>
           <p-select
             [options]="catalogs()?.breeds || []"
             [(ngModel)]="filters.cod_raza"
@@ -47,7 +47,7 @@ import { AnimalFilters } from '../../models/interfaces/animal-filters.interface'
 
         <!-- Corral -->
         <div class="field">
-          <label class="block text-sm font-medium text-gray-600 mb-1">Corral</label>
+          <label class="block text-sm font-medium text-muted-color mb-1">Corral</label>
           <p-select
             [options]="catalogs()?.corrales || []"
             [(ngModel)]="filters.cod_corral"
@@ -62,7 +62,7 @@ import { AnimalFilters } from '../../models/interfaces/animal-filters.interface'
 
         <!-- Reproductor -->
         <div class="field">
-          <label class="block text-sm font-medium text-gray-600 mb-1">Reproductor</label>
+          <label class="block text-sm font-medium text-muted-color mb-1">Reproductor</label>
           <p-select
             [options]="reproductorOptions"
             [(ngModel)]="filters.reproductor"
@@ -76,7 +76,7 @@ import { AnimalFilters } from '../../models/interfaces/animal-filters.interface'
 
         <!-- Peso Min -->
         <div class="field">
-          <label class="block text-sm font-medium text-gray-600 mb-1">Peso Min (kg)</label>
+          <label class="block text-sm font-medium text-muted-color mb-1">Peso Min (kg)</label>
           <p-inputnumber
             [(ngModel)]="filters.peso_min"
             mode="decimal"
@@ -89,7 +89,7 @@ import { AnimalFilters } from '../../models/interfaces/animal-filters.interface'
 
         <!-- Peso Max -->
         <div class="field">
-          <label class="block text-sm font-medium text-gray-600 mb-1">Peso Max (kg)</label>
+          <label class="block text-sm font-medium text-muted-color mb-1">Peso Max (kg)</label>
           <p-inputnumber
             [(ngModel)]="filters.peso_max"
             mode="decimal"
@@ -102,7 +102,7 @@ import { AnimalFilters } from '../../models/interfaces/animal-filters.interface'
 
         <!-- Edad Min (días) -->
         <div class="field">
-          <label class="block text-sm font-medium text-gray-600 mb-1">Edad Min (días)</label>
+          <label class="block text-sm font-medium text-muted-color mb-1">Edad Min (días)</label>
           <p-inputnumber
             [(ngModel)]="filters.edad_min_dias"
             [min]="0"
@@ -113,7 +113,7 @@ import { AnimalFilters } from '../../models/interfaces/animal-filters.interface'
 
         <!-- Edad Max (días) -->
         <div class="field">
-          <label class="block text-sm font-medium text-gray-600 mb-1">Edad Max (días)</label>
+          <label class="block text-sm font-medium text-muted-color mb-1">Edad Max (días)</label>
           <p-inputnumber
             [(ngModel)]="filters.edad_max_dias"
             [min]="0"

@@ -6,7 +6,7 @@
     <ng-template #start>
       <div class="flex gap-4 items-end flex-wrap">
         <div class="flex flex-col">
-          <label class="text-sm font-medium text-gray-600 mb-1">Finca</label>
+          <label class="text-sm font-medium text-muted-color mb-1">Finca</label>
           <p-select 
             [options]="farms()" 
             [(ngModel)]="selectedFarm"
@@ -18,7 +18,7 @@
           </p-select>
         </div>
         <div class="flex flex-col">
-          <label class="text-sm font-medium text-gray-600 mb-1">Sexo</label>
+          <label class="text-sm font-medium text-muted-color mb-1">Sexo</label>
           <p-select 
             [options]="sexoOptions" 
             [(ngModel)]="selectedGender"
@@ -61,7 +61,7 @@
       <ng-template pTemplate="caption">
         <div class="flex items-center justify-between">
           <h5 class="m-0">Gestión de Estados de Animales</h5>
-          <span class="text-sm text-gray-500">
+          <span class="text-sm text-muted-color">
             {{ selectedAnimals().length }} seleccionados
           </span>
         </div>
@@ -88,7 +88,7 @@
           <td>
             <div class="flex flex-col">
               <span class="font-semibold">{{ animal.nomb_animal || animal.cod_animal }}</span>
-              <span class="text-xs text-gray-500">{{ animal.cod_animal }}</span>
+              <span class="text-xs text-muted-color">{{ animal.cod_animal }}</span>
             </div>
           </td>
           <td>
@@ -106,7 +106,7 @@
                   [severity]="getStatusSeverity(getCurrentStatus(animal, tipo.nombre))">
                 </p-tag>
               } @else {
-                <span class="text-gray-400">-</span>
+                <span class="text-muted-color">-</span>
               }
             </td>
           }
@@ -135,7 +135,7 @@
       </ng-template>
       <ng-template pTemplate="emptymessage">
         <tr>
-          <td [attr.colspan]="4 + statusType().length" class="text-center p-4 text-gray-500">
+          <td [attr.colspan]="4 + statusType().length" class="text-center p-4 text-muted-color">
             No se encontraron animales
           </td>
         </tr>
@@ -153,9 +153,9 @@
   <ng-template #content>
     <div class="flex flex-col gap-4">
       @if (selectedAnimals().length === 1) {
-        <div class="p-3 bg-gray-50 rounded-lg">
+        <div class="p-3 bg-surface-50 dark:bg-surface-800 rounded-lg">
           <span class="font-semibold">{{ selectedAnimals()[0]?.nomb_animal || selectedAnimals()[0]?.cod_animal }}</span>
-          <span class="text-sm text-gray-500 ml-2">({{ selectedAnimals()[0]?.cod_animal }})</span>
+          <span class="text-sm text-muted-color ml-2">({{ selectedAnimals()[0]?.cod_animal }})</span>
         </div>
       }
       
@@ -220,7 +220,7 @@
   [style]="{width: '700px'}">
   <ng-template #content>
     @if (animalHistory().length === 0) {
-      <div class="text-center p-4 text-gray-500">
+      <div class="text-center p-4 text-muted-color">
         No hay historial de estados para este animal
       </div>
     } @else {

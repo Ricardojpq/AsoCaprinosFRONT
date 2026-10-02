@@ -29,7 +29,7 @@ export interface PedigreeNode {
   template: `
     <div class="pedigree-container">
       <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-semibold text-gray-800">Árbol Genealógico (Pedigree)</h3>
+        <h3 class="text-lg font-semibold text-color">Árbol Genealógico (Pedigree)</h3>
         <p-button [text]="true" size="small" pTooltip="Recargar" (onClick)="load()">
           <lucide-icon [img]="refreshIcon" size="16"></lucide-icon>
         </p-button>
@@ -86,11 +86,11 @@ export interface PedigreeNode {
             }
           </div>
         } @else {
-          <div class="pedigree-node-empty rounded-lg border-2 border-dashed border-gray-200 p-3 text-center opacity-40">
+          <div class="pedigree-node-empty rounded-lg border-2 border-dashed border-surface p-3 text-center opacity-40">
             @if (label) {
               <div class="text-[10px] font-bold uppercase tracking-wide mb-1">{{ label }}</div>
             }
-            <div class="text-xs text-gray-400">Sin registro</div>
+            <div class="text-xs text-muted-color">Sin registro</div>
           </div>
         }
       </ng-template>
@@ -149,6 +149,6 @@ export class AnimalPedigreeComponent {
     if (gen === 0) return 'border-amber-400 bg-amber-50 dark:bg-amber-900/20';
     if (sexo === 'M') return 'border-blue-400 bg-blue-50 dark:bg-blue-900/20';
     if (sexo === 'H') return 'border-pink-400 bg-pink-50 dark:bg-pink-900/20';
-    return 'border-gray-300 bg-gray-50 dark:bg-gray-800/20';
+    return 'border-surface bg-surface-50 dark:bg-surface-800/20';
   }
 }

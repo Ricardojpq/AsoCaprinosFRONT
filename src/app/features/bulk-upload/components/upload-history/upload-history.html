@@ -1,6 +1,6 @@
 <div class="flex flex-col gap-4">
   <!-- Filtros -->
-  <section class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
+  <section class="bg-surface-0 dark:bg-surface-900 rounded-xl border border-surface p-4">
     <div class="flex flex-wrap gap-4 items-end">
       <div class="flex flex-col gap-1 flex-1 min-w-48 max-w-xs">
         <label for="bulk-history-search" class="font-medium text-sm">Archivo</label>
@@ -92,10 +92,10 @@
   </section>
 
   <!-- Tabla -->
-  <section class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-    <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-gray-200 dark:border-gray-700">
-      <div class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-        <span class="font-semibold text-gray-800 dark:text-white">{{ totalRecords() }} cargas</span>
+  <section class="bg-surface-0 dark:bg-surface-900 rounded-xl border border-surface overflow-hidden">
+    <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-surface">
+      <div class="flex items-center gap-2 text-sm text-muted-color">
+        <span class="font-semibold text-color">{{ totalRecords() }} cargas</span>
         @if (hasActiveUploads()) {
           <span class="inline-flex items-center gap-1" pTooltip="Mientras haya cargas pendientes o en proceso la tabla se actualiza cada minuto" tooltipPosition="top">
             <lucide-icon [img]="clockIcon" [size]="14"></lucide-icon>
@@ -172,7 +172,7 @@
           <th pSortableColumn="registros_exitosos" class="text-right whitespace-nowrap">Exitosos <p-sortIcon field="registros_exitosos"></p-sortIcon></th>
           <th pSortableColumn="registros_error" class="text-right whitespace-nowrap">Con error <p-sortIcon field="registros_error"></p-sortIcon></th>
           <th pSortableColumn="fecha_fin_proceso" class="whitespace-nowrap">Procesado <p-sortIcon field="fecha_fin_proceso"></p-sortIcon></th>
-          <th pFrozenColumn alignFrozen="right" class="text-center border-l border-gray-100 dark:border-gray-700">Acciones</th>
+          <th pFrozenColumn alignFrozen="right" class="text-center border-l border-surface">Acciones</th>
         </tr>
       </ng-template>
 
@@ -202,20 +202,20 @@
           <td class="text-right tabular-nums">{{ upload.total_registros ?? '—' }}</td>
           <td class="text-right tabular-nums">
             @if (isActiveStatus(upload)) {
-              <span class="text-gray-400">—</span>
+              <span class="text-muted-color">—</span>
             } @else {
               <span class="text-green-700 dark:text-green-400 font-medium">{{ upload.registros_exitosos }}</span>
             }
           </td>
           <td class="text-right tabular-nums">
             @if (isActiveStatus(upload)) {
-              <span class="text-gray-400">—</span>
+              <span class="text-muted-color">—</span>
             } @else {
-              <span [class]="upload.registros_error > 0 ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-gray-500'">{{ upload.registros_error }}</span>
+              <span [class]="upload.registros_error > 0 ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-muted-color'">{{ upload.registros_error }}</span>
             }
           </td>
           <td class="whitespace-nowrap">{{ upload.fecha_fin_proceso ? (upload.fecha_fin_proceso | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
-          <td pFrozenColumn alignFrozen="right" class="border-l border-gray-100 dark:border-gray-700">
+          <td pFrozenColumn alignFrozen="right" class="border-l border-surface">
             <div class="flex justify-center gap-1">
               <p-button
                 [rounded]="true"
@@ -258,7 +258,7 @@
       <ng-template #emptymessage>
         <tr>
           <td colspan="10">
-            <div class="flex flex-col items-center justify-center py-10 text-gray-500 dark:text-gray-400">
+            <div class="flex flex-col items-center justify-center py-10 text-muted-color">
               <lucide-icon [img]="inboxIcon" [size]="40" class="mb-3"></lucide-icon>
               <p class="m-0">No hay cargas masivas que coincidan con los filtros</p>
             </div>

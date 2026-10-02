@@ -159,8 +159,8 @@ export default {
 				'pulse-glow': 'pulse-glow 2s ease-in-out infinite'
 			},
 			fontFamily: {
-				'heading': ['Inter', 'sans-serif'],
-				'body': ['Inter', 'sans-serif'],
+				'heading': ['var(--aso-font-sans)'],
+				'body': ['var(--aso-font-sans)'],
 			},
 			boxShadow: {
 				'golden': '0 4px 20px rgba(255, 158, 26, 0.2)',
@@ -188,7 +188,7 @@ export default {
 				
 				// Colores de botones
 				'.btn-primary': {
-					'@apply bg-golden-600 text-white shadow-lg hover:bg-golden-700 hover:shadow-xl hover:-translate-y-0.5 focus:ring-golden-500': {},
+					'@apply bg-golden-600 text-[#241603] shadow-lg hover:bg-golden-700 hover:shadow-xl hover:-translate-y-0.5 focus:ring-golden-500': {},
 				},
 				'.btn-secondary': {
 					'@apply bg-cloud-100 text-cloud-500 shadow-lg hover:bg-cloud-200  dark:bg-cloud-700 dark:text-cloud-300 dark:hover:bg-cloud-800 hover:shadow-xl hover:-translate-y-0.5 focus:ring-cloud-800': {},
@@ -197,7 +197,7 @@ export default {
 					'@apply bg-green-600 text-white shadow-lg hover:bg-green-700 hover:shadow-xl hover:-translate-y-0.5 focus:ring-green-500': {},
 				},
 				'.btn-warning': {
-					'@apply bg-yellow-500 text-white shadow-lg hover:bg-yellow-600 hover:shadow-xl hover:-translate-y-0.5 focus:ring-yellow-500': {},
+					'@apply bg-yellow-500 text-yellow-950 shadow-lg hover:bg-yellow-600 hover:shadow-xl hover:-translate-y-0.5 focus:ring-yellow-500': {},
 				},
 				'.btn-danger': {
 					'@apply bg-red-600 text-white shadow-lg hover:bg-red-700 hover:shadow-xl hover:-translate-y-0.5 focus:ring-red-500': {},

@@ -77,7 +77,6 @@ export class ClasificadoresTable implements OnInit, OnDestroy, OnChanges {
   ngOnChanges(changes: SimpleChanges) {
     // Cargar datos solo cuando se abra el modal
     if (changes['visible'] && changes['visible'].currentValue === true && !changes['visible'].previousValue) {
-      console.log('Modal opened, loading clasificadores...');
       this.loadClasificadores();
     }
   }
@@ -164,7 +163,6 @@ export class ClasificadoresTable implements OnInit, OnDestroy, OnChanges {
         this.totalRecords = filteredData.length;
         this.loading = false;
         
-        console.log('Mapped clasificadores from getAllActive:', this.clasificadores);
       },
       error: (error: any) => {
         console.error('Error loading all active clasificadores:', error);
@@ -278,13 +276,13 @@ export class ClasificadoresTable implements OnInit, OnDestroy, OnChanges {
   getStatusBadgeClass(status: string): string {
     switch (status) {
       case 'A':
-        return 'bg-green-100 text-green-800';
+        return 'bg-green-500/15 text-green-700 dark:text-green-300';
       case 'I':
-        return 'bg-red-100 text-red-800';
+        return 'bg-red-500/15 text-red-700 dark:text-red-300';
       case 'S':
-        return 'bg-yellow-100 text-yellow-800';
+        return 'bg-yellow-500/15 text-yellow-700 dark:text-yellow-300';
       default:
-        return 'bg-gray-100 text-gray-800';
+        return 'bg-surface-100 dark:bg-surface-800 text-color';
     }
   }
 
