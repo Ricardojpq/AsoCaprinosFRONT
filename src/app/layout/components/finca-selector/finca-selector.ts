@@ -31,6 +31,14 @@ interface FincaOption {
           optionLabel="label"
           optionValue="value"
           placeholder="Seleccionar finca"
+          ariaLabel="Finca activa"
+          [filter]="true"
+          filterBy="label"
+          filterPlaceholder="Buscar finca"
+          ariaFilterLabel="Buscar finca"
+          emptyFilterMessage="Ninguna finca coincide"
+          [autofocusFilter]="true"
+          [resetFilterOnHide]="true"
           [style]="{ minWidth: '200px' }"
           class="finca-selector"
         ></p-select>
@@ -52,15 +60,9 @@ interface FincaOption {
     }
   `,
   styles: [`
-    :host ::ng-deep .finca-selector {
-      .p-select {
-        background: var(--surface-ground);
-        border-color: var(--surface-border);
-      }
-      .p-select-label {
-        font-size: 0.875rem;
-        font-weight: 500;
-      }
+    :host ::ng-deep .finca-selector .p-select-label {
+      font-size: 0.875rem;
+      font-weight: 500;
     }
   `]
 })
