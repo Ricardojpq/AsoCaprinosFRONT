@@ -45,6 +45,10 @@ DTOsForAngular
 .agents
 
 # Documentación y notas de trabajo propias (no se versionan)
-CLAUDE.md
 skills-lock.json
 package-lock.json
+
+# Documentación: en el repo solo se versiona README.md; el resto vive en ../documentacion/
+# (AGENTS.md queda local para los asistentes de IA)
+*.md
+!README.md
