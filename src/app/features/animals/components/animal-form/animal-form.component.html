@@ -538,6 +538,25 @@
             }
           </div>
 
+          <!-- Número de Registro en otra asociación -->
+          <div class="field">
+            <label for="reg_intl">N° Registro Otra Asociación</label>
+            <input
+              pInputText
+              id="reg_intl"
+              formControlName="reg_intl"
+              class="w-full"
+              maxlength="200"
+              placeholder="AA1843504 / ADGA"
+              [class.ng-invalid]="hasError('reg_intl')"
+            />
+            @if (hasError('reg_intl')) {
+              <small class="field-error">{{ getErrorMessage('reg_intl') }}</small>
+            } @else {
+              <small class="field-help">Para animales sin registro de la asociación.</small>
+            }
+          </div>
+
           <!-- Porcentaje Sangre -->
           <div class="field">
             <label for="porcen_sangre">Porcentaje Sangre (%)</label>

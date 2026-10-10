@@ -162,7 +162,7 @@ export interface AnimalUpdateDto {
   info_cuernos?: string;
   tipo_registro?: string;
   aretes?: string;
-  reg_intl?: string;
+  reg_intl?: string | null;
   puntuacion?: string;
   
   // Base entity fields

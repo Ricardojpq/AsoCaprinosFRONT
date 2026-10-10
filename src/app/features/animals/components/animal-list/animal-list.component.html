@@ -68,7 +68,14 @@
           }
         </div>
       </td>
-      <td>{{ row.registration }}</td>
+      <td>
+        <div class="flex flex-col">
+          <span>{{ row.registration }}</span>
+          @if (row.otherAssociation) {
+            <small class="text-muted-color">Otra asociación</small>
+          }
+        </div>
+      </td>
       <td>{{ row.name }}</td>
       <td>
         <span

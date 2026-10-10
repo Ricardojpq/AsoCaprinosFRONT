@@ -17,6 +17,7 @@ interface AnimalRow {
   code: string;
   tattoo: string;
   registration: string;
+  otherAssociation: boolean;
   name: string;
   sex: string;
   sexInitial: string;
@@ -68,7 +69,8 @@ export class AnimalListComponent {
       animal,
       code: animal.cod_animal || '—',
       tattoo: animal.tatuaje || '',
-      registration: animal.nro_registro_cla || 'No posee',
+      registration: animal.nro_registro_cla || animal.reg_intl || 'No posee',
+      otherAssociation: !animal.nro_registro_cla && !!animal.reg_intl,
       name: animal.nomb_animal,
       sex: animal.sexo_animal === 'M' ? 'Macho' : 'Hembra',
       sexInitial: animal.sexo_animal === 'M' ? 'M' : 'H',

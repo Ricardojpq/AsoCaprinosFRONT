@@ -79,7 +79,7 @@ export class AnimalDetailDialogComponent extends BaseComponent {
 
     return {
       name: a.nomb_animal || 'Sin nombre',
-      subtitle: [a.cod_animal, a.tatuaje ? `Tat. ${a.tatuaje}` : null, a.nro_registro_cla ? `Reg. ${a.nro_registro_cla}` : null]
+      subtitle: [a.cod_animal, a.tatuaje ? `Tat. ${a.tatuaje}` : null, a.nro_registro_cla ? `Reg. ${a.nro_registro_cla}` : a.reg_intl ? `Reg. otra asoc. ${a.reg_intl}` : null]
         .filter(Boolean)
         .join(' · '),
       sexLabel: this.label(this.sexOptions, a.sexo_animal),
@@ -100,6 +100,7 @@ export class AnimalDetailDialogComponent extends BaseComponent {
         { label: 'Código', value: a.cod_animal },
         { label: 'Tatuaje', value: a.tatuaje },
         { label: 'Nº registro', value: a.nro_registro_cla },
+        { label: 'Nº registro otra asociación', value: a.reg_intl },
         { label: 'ID electrónico', value: a.id_electronico },
         { label: 'Aretes', value: a.aretes },
         { label: 'Tatuaje oreja izq.', value: a.tatuaje_oreja_izq },

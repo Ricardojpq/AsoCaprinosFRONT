@@ -445,6 +445,7 @@ export class AnimalFormComponent implements OnInit {
       dto.nomb_criador_externo = formValue.nomb_criador_externo?.trim() || undefined;
     }
     if (formValue.nro_registro_cla) dto.nro_registro_cla = formValue.nro_registro_cla;
+    if (formValue.reg_intl?.trim()) dto.reg_intl = formValue.reg_intl.trim();
     if (formValue.nomb_sangre) dto.nomb_sangre = formValue.nomb_sangre;
     if (formValue.porcen_sangre !== null && formValue.porcen_sangre !== undefined) {
       dto.porcen_sangre = formValue.porcen_sangre;
@@ -465,6 +466,7 @@ export class AnimalFormComponent implements OnInit {
     updateData.es_criador_externo = !!externalBreeder;
     updateData.criador_externo = externalBreeder ? externalBreeder.toUpperCase() : null;
     updateData.nomb_criador_externo = externalBreeder ? formValue.nomb_criador_externo?.trim() || null : null;
+    updateData.reg_intl = formValue.reg_intl?.trim() || null;
 
     return updateData as AnimalUpdateDto;
   }

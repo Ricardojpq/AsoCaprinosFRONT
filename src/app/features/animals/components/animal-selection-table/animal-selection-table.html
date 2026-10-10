@@ -80,7 +80,7 @@
     [rowsPerPageOptions]="[10, 25, 50]"
     [showCurrentPageReport]="true"
     currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} animales"
-    [globalFilterFields]="['criador.nomb_finca', 'cod_animal', 'tatuaje', 'nro_registro_cla', 'nomb_animal', 'raza.nomb_raza', 'raza.descripcion', 'estatus']"
+    [globalFilterFields]="['criador.nomb_finca', 'cod_animal', 'tatuaje', 'nro_registro_cla', 'reg_intl', 'nomb_animal', 'raza.nomb_raza', 'raza.descripcion', 'estatus']"
     selectionMode="single"
     [(selection)]="selectedAnimal"
     (onRowSelect)="onRowSelect($event)"
@@ -129,7 +129,12 @@
           <span class="font-medium text-blue-600 dark:text-blue-400">{{ animal.cod_animal || animal.tatuaje || 'N/A' }}</span>
         </td>
         <td>
-          <span class="text-sm">{{ animal.nro_registro_cla || 'No Posee' }}</span>
+          <div class="flex flex-col">
+            <span class="text-sm">{{ animal.nro_registro_cla || animal.reg_intl || 'No Posee' }}</span>
+            @if (!animal.nro_registro_cla && animal.reg_intl) {
+              <small class="text-muted-color">Otra asociación</small>
+            }
+          </div>
         </td>
         <td>
           <span class="font-semibold">{{ animal.nomb_animal }}</span>
