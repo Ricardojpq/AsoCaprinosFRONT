@@ -107,17 +107,19 @@
         }
       </div>
       <div class="flex items-center gap-2">
-        <p-button
-          label="Procesar ahora"
-          size="small"
-          severity="warn"
-          [outlined]="true"
-          [loading]="processingNow()"
-          pTooltip="Debug: procesa ya el siguiente archivo pendiente sin esperar el cron de 15 minutos"
-          tooltipPosition="top"
-          (onClick)="processPendingNow()">
-          <lucide-icon [img]="zapIcon" [size]="16" class="mr-2"></lucide-icon>
-        </p-button>
+        @if (isSuperAdmin) {
+          <p-button
+            label="Procesar ahora"
+            size="small"
+            severity="warn"
+            [outlined]="true"
+            [loading]="processingNow()"
+            pTooltip="Debug: procesa ya el siguiente archivo pendiente sin esperar el cron de 15 minutos"
+            tooltipPosition="top"
+            (onClick)="processPendingNow()">
+            <lucide-icon [img]="zapIcon" [size]="16" class="mr-2"></lucide-icon>
+          </p-button>
+        }
         <p-button
           label="Exportar Excel"
           size="small"
