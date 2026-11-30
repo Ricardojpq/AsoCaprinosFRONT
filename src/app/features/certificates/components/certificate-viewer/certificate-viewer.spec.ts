@@ -1,4 +1,7 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideAngularSvgIcon } from 'angular-svg-icon';
 
 import { CertificateViewer } from './certificate-viewer';
 
@@ -8,7 +11,8 @@ describe('CertificateViewer', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CertificateViewer]
+      imports: [CertificateViewer],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideAngularSvgIcon()]
     })
     .compileComponents();
 

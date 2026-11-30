@@ -6,6 +6,7 @@ import {
   ViewChild,
   inject,
 } from '@angular/core';
+import { formatDateLocal } from '@core/utils/date-utils';
 import { FarmContextService } from '@core/services/farm-context.service';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { TableModule } from 'primeng/table';
@@ -16,7 +17,6 @@ import { ToolbarModule } from 'primeng/toolbar';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
-import { FileUploadModule } from 'primeng/fileupload';
 import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
 import { FormsModule } from '@angular/forms';
@@ -40,7 +40,7 @@ import {
 import { CertificatesService } from './services/certificates-service';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { CertificateViewer } from './components/certificate-viewer/certificate-viewer';
-import { PdfGeneratorService } from '@core/services/pdf-generator.service';
+import { CertificatePdf, CertificatePdfService } from './services/certificate-pdf.service';
 import {
   CertificateDto,
   CertificateTableData,
@@ -69,7 +69,6 @@ interface ExportColumn {
     FormsModule,
     GalleriaModule,
     ButtonModule,
-    FileUploadModule,
     DialogModule,
     SelectModule,
     ConfirmDialogModule,
@@ -110,6 +109,7 @@ export class Certificates implements OnInit {
 
   isLoading = false;
   pdfUrl: SafeResourceUrl | null = null;
+  private generatedPdf: CertificatePdf | null = null;
   error: string | null = null;
 
   certificateDialog: boolean = false;
@@ -168,7 +168,7 @@ export class Certificates implements OnInit {
     private messageService: MessageService,
     private confirmationService: ConfirmationService,
     private certificatesService: CertificatesService,
-    private pdfGeneratorService: PdfGeneratorService,
+    private certificatePdfService: CertificatePdfService,
     private sanitizer: DomSanitizer
   ) {}
 
@@ -243,7 +243,7 @@ export class Certificates implements OnInit {
     return {
       cod_animal: '',
       ced_clasificador: '',
-      comments: '',
+      observaciones: '',
     };
   }
 
@@ -254,8 +254,8 @@ export class Certificates implements OnInit {
       cod_criador: '',
       cod_propietario: '',
       cod_clasificador: '',
-      fecha_emision: new Date().toISOString().split('T')[0],
-      comments: '',
+      fecha_emision: formatDateLocal(new Date()),
+      observaciones: '',
     };
   }
 
@@ -281,6 +281,7 @@ export class Certificates implements OnInit {
           error: (error) => {
             this.isLoading = false;
             this.waitingForDataLoad = false;
+            this.error = 'Error al cargar información del certificado';
             console.error('Error loading certificate info:', error);
             this.messageService.add({
               severity: 'error',
@@ -436,7 +437,7 @@ export class Certificates implements OnInit {
             cod_propietario: response.data.cod_propietario || '',
             cod_clasificador: response.data.cod_clasificador || '',
             fecha_emision: response.data.fecha_emision || '',
-            comments: response.data.comments || '',
+            observaciones: response.data.observaciones || '',
           };
           this.isEditMode = true;
           this.certificateDialog = true;
@@ -561,6 +562,7 @@ export class Certificates implements OnInit {
   private clearCertificateData() {
     this.certificateData = {} as CertificateDto;
     this.pdfUrl = null;
+    this.generatedPdf = null;
     this.error = null;
     this.waitingForDataLoad = false;
     this.isDownloadMode = false;
@@ -580,9 +582,14 @@ export class Certificates implements OnInit {
           this.isDownloadMode = false;
         } else {
           // Modo visualización
-          let success = await this.generatePDFForViewing();
-          if (success) {
-            this.isLoading = false;
+          const success = await this.generatePDFForViewing();
+          this.isLoading = false;
+          if (!success) {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: 'Error al generar el PDF',
+            });
           }
         }
       } catch (error) {
@@ -642,8 +649,8 @@ export class Certificates implements OnInit {
       const idFinca = this.certificateData?.propietario?.cod_finca;
 
       // Generar PDF como blob
-      const { blob } =
-        await this.pdfGeneratorService.generateCertificatePDFBlob(
+      const generatedPdf =
+        await this.certificatePdfService.generateCertificatePDFBlob(
           page1Element as HTMLElement,
           page2Element as HTMLElement,
           animalName,
@@ -653,7 +660,8 @@ export class Certificates implements OnInit {
         );
 
       // Crear URL para el PDF embebido
-      const url = URL.createObjectURL(blob);
+      this.generatedPdf = generatedPdf;
+      const url = URL.createObjectURL(generatedPdf.blob);
       this.pdfUrl = this.sanitizer.bypassSecurityTrustResourceUrl(url);
       return true;
     } catch (error) {
@@ -668,8 +676,18 @@ export class Certificates implements OnInit {
    */
   async downloadCertificate(): Promise<void> {
     this.downloadLoading = true;
-    
+
     try {
+      if (this.generatedPdf && !this.isDownloadMode) {
+        this.certificatePdfService.save(this.generatedPdf);
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Éxito',
+          detail: 'PDF descargado correctamente',
+        });
+        return;
+      }
+
       if (!this.page1Ref?.nativeElement) {
         throw new Error('No se encontró el elemento de la página 1');
       }
@@ -703,7 +721,7 @@ export class Certificates implements OnInit {
       
       const idFinca = this.certificateData?.propietario?.cod_finca;
 
-      await this.pdfGeneratorService.generateCertificatePDF(
+      await this.certificatePdfService.generateCertificatePDF(
         page1Element as HTMLElement,
         page2Element as HTMLElement,
         animalName,

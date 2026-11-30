@@ -8,7 +8,7 @@ import { CertificateDto } from '@features/certificates/models/certificate.dto';
   styleUrl: './certificate-page2.css'
 })
 export class CertificatePage2 implements OnChanges, AfterViewInit {
-  @Input() certificateData!: CertificateDto;
+  @Input() certificateData?: CertificateDto;
   @Output() dataLoaded = new EventEmitter<void>();
 
   private isViewInit = false;

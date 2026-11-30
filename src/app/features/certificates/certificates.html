@@ -13,17 +13,6 @@
     </ng-template>
 
     <ng-template #end>
-      <p-fileUpload
-        mode="basic"
-        accept="image/*"
-        [maxFileSize]="1000000"
-        label="Importar"
-        chooseLabel="Importar"
-        auto
-        customUpload
-        class="mr-2 inline-block"
-        [chooseButtonProps]="{ severity: 'secondary' }"
-      />
       <p-button
         styleClass="btn btn-secondary btn-sm"
         label="Exportar"
@@ -344,13 +333,13 @@
 
         <div class="grid grid-cols-12 gap-4">
           <div class="col-span-12">
-            <label for="comments" class="block font-bold mb-3"
+            <label for="observaciones" class="block font-bold mb-3"
               >Observaciones</label
             >
             <textarea
               pInputTextarea
-              id="comments"
-              [(ngModel)]="certificate.comments"
+              id="observaciones"
+              [(ngModel)]="certificate.observaciones"
               rows="3"
               fluid
               placeholder="Observaciones adicionales (opcional)"
@@ -501,7 +490,7 @@
             <textarea
               pInputTextarea
               id="editObservaciones"
-              [(ngModel)]="editCertificate.comments"
+              [(ngModel)]="editCertificate.observaciones"
               rows="3"
               fluid
               placeholder="Observaciones adicionales (opcional)"

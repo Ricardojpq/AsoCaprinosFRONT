@@ -3,7 +3,7 @@ import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges, After
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { DatePipe } from '@angular/common';
 import { SvgIconComponent } from "angular-svg-icon";
-import { CertificateDto } from '@features/certificates/models/certificate.dto';
+import { AnimalInfoDto, CertificateDto } from '@features/certificates/models/certificate.dto';
 
 @Component({
   selector: 'app-certificate-page1',
@@ -12,7 +12,7 @@ import { CertificateDto } from '@features/certificates/models/certificate.dto';
   styleUrl: './certificate-page1.css'
 })
 export class CertificatePage1 implements OnChanges, AfterViewInit {
-  @Input() certificateData!: CertificateDto;
+  @Input() certificateData?: CertificateDto;
   @Output() dataLoaded = new EventEmitter<void>();
 
   private isViewInit = false;
@@ -43,6 +43,10 @@ export class CertificatePage1 implements OnChanges, AfterViewInit {
         this.dataLoaded.emit();
       }, 100);
     }
+  }
+
+  registryNumber(animal?: AnimalInfoDto | null): string {
+    return animal?.num_reg || animal?.cod_animal || 'N/P';
   }
 
   // Helper para obtener el mes en español

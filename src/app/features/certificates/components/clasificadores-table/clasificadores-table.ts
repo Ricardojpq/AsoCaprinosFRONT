@@ -39,8 +39,8 @@ export interface ClasificadorSelectionDto {
     LucideAngularModule,
     ToolbarModule
   ],
-  templateUrl: './Clasificadores-table.html',
-  styleUrls: ['./Clasificadores-table.css']
+  templateUrl: './clasificadores-table.html',
+  styleUrls: ['./clasificadores-table.css']
 })
 export class ClasificadoresTable implements OnInit, OnDestroy, OnChanges {
   @Input() visible: boolean = false;

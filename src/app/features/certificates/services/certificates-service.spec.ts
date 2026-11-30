@@ -39,7 +39,7 @@ describe('CertificatesService', () => {
   it('should GET certificate by id', () => {
     const mockResponse = { status: 'success', message: 'OK', data: { id: 1, num_certificado: 'CERT-001' } };
     service.getCertificateById(1).subscribe((c: any) => {
-      expect(c.num_certificado).toBe('CERT-001');
+      expect(c.data.num_certificado).toBe('CERT-001');
     });
     httpMock.expectOne(`${apiUrl}/1`).flush(mockResponse);
   });
@@ -48,7 +48,7 @@ describe('CertificatesService', () => {
     const newCert = { cod_animal: '1', tipo_registro: 'I' };
     const mockResponse = { status: 'success', message: 'Created', data: { id: 1, ...newCert } };
     service.createCertificate(newCert as any).subscribe((c: any) => {
-      expect(c.tipo_registro).toBe('I');
+      expect(c.data.tipo_registro).toBe('I');
     });
     const req = httpMock.expectOne(apiUrl);
     expect(req.request.method).toBe('POST');
@@ -59,7 +59,7 @@ describe('CertificatesService', () => {
     const update = { cod_animal: '1', cod_finca: '1' };
     const mockResponse = { status: 'success', message: 'Updated', data: { id: 1, ...update } };
     service.updateCertificate(1, update).subscribe((c: any) => {
-      expect(c.cod_animal).toBe('1');
+      expect(c.data.cod_animal).toBe('1');
     });
     const req = httpMock.expectOne(`${apiUrl}/1`);
     expect(req.request.method).toBe('PUT');
@@ -74,5 +74,9 @@ describe('CertificatesService', () => {
     const req = httpMock.expectOne(`${apiUrl}/1`);
     expect(req.request.method).toBe('DELETE');
     req.flush(mockResponse);
+  });
+
+  it('should format a date-only value without shifting the day', () => {
+    expect(service.formatDate('2026-11-29')).toBe('29/11/2026');
   });
 });

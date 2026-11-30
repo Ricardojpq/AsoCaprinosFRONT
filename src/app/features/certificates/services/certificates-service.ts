@@ -157,23 +157,6 @@ export class CertificatesService {
   }
 
   /**
-   * Obtiene lista de clasificadores para selección
-   */
-  getClasificadoresForSelection(
-    search?: string
-  ): Observable<LaravelApiResponse<any>> {
-    let params = new HttpParams();
-    if (search) {
-      params = params.set('search', search);
-    }
-
-    return this.http.get<LaravelApiResponse<any>>(
-      `${environment.apiUrl}/api/v1/clasificadores`,
-      { params }
-    );
-  }
-
-  /**
    * Genera número de certificado
    */
   generateCertificateNumber(): string {
@@ -244,7 +227,7 @@ export class CertificatesService {
   formatDate(dateString: string): string {
     if (!dateString) return '';
 
-    const date = new Date(dateString);
+    const date = parseDateLocal(dateString);
     return date.toLocaleDateString('es-ES', {
       year: 'numeric',
       month: '2-digit',

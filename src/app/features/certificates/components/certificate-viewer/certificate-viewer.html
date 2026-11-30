@@ -25,6 +25,10 @@
       >
       </iframe>
     </div>
+    } @if (error && !isLoading) {
+    <div class="error-container" role="alert">
+      <p class="text-color text-lg">{{ error }}</p>
+    </div>
     }
   </div>
 

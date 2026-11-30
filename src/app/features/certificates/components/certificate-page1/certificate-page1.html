@@ -40,7 +40,7 @@
           <div class="flex gap-[200px]">
             {{ certificateData?.criador?.cod_finca || "N/P" }}
             {{ certificateData?.criador?.abr_finca || "" }}
-            <p>REG INTL / ASOC: N/P</p>
+            <p>REG INTL / ASOC: {{ certificateData?.animal?.reg_intl || "N/P" }}</p>
           </div>
         </div>
         <p class="m-0! font-bold ps-[4px] pt-[1px]">
@@ -59,9 +59,9 @@
     <div class="h-[160px] ms-4">
       <div class="flex flex-col items-end p-1">
         <p
-          class="m-0! font-bold ps-[4px] pt-[1px] border-[2px] border-black w-[150px] text-end pe-1 font-bold"
+          class="m-0! font-bold ps-[4px] pt-[1px] border-[2px] border-black min-w-[150px] whitespace-nowrap text-end pe-1 font-bold"
         >
-          N°: {{ certificateData?.animal?.cod_animal || "N/P" }}
+          N°: {{ registryNumber(certificateData?.animal) }}
         </p>
         <div class="flex w-[150px] justify-between">
           <p
@@ -115,17 +115,17 @@
       <div class="flex justify-end gap-1.5">
         <p class="m-0! font-bold text-end w-[150px]">REG ASOCABRA:</p>
         <p
-          class="m-0! font-bold border-black border-dashed border-s-[1.5px] border-b-[1.5px] border-e-[1.5px] text-center w-[100px] p-0.5"
+          class="m-0! font-bold border-black border-dashed border-s-[1.5px] border-b-[1.5px] border-e-[1.5px] text-center min-w-[100px] whitespace-nowrap p-0.5"
         >
-           {{ certificateData?.genealogy?.padre?.cod_animal || "N/P" }}
+           {{ registryNumber(certificateData?.genealogy?.padre) }}
         </p>
       </div>
       <div class="flex justify-end gap-1.5">
         <p class="m-0! font-bold text-end w-[150px]">REG INTL/ ASOC:</p>
         <p
-          class="m-0! font-bold border-black border-dashed border-s-[1.5px] border-b-[1.5px] border-e-[1.5px] text-center w-[100px] p-0.5"
+          class="m-0! font-bold border-black border-dashed border-s-[1.5px] border-b-[1.5px] border-e-[1.5px] text-center min-w-[100px] whitespace-nowrap p-0.5"
         >
-          N/P
+          {{ certificateData?.genealogy?.padre?.reg_intl || "N/P" }}
         </p>
       </div>
     </div>
@@ -155,17 +155,17 @@
       <div class="flex justify-end gap-1.5">
         <p class="m-0! font-bold text-end w-[150px]">REG ASOCABRA:</p>
         <p
-          class="m-0! font-bold border-black border-dashed border-s-[1.5px] border-b-[1.5px] border-e-[1.5px] text-center w-[100px] p-0.5"
+          class="m-0! font-bold border-black border-dashed border-s-[1.5px] border-b-[1.5px] border-e-[1.5px] text-center min-w-[100px] whitespace-nowrap p-0.5"
         >
-          {{ certificateData?.genealogy?.abuelo_paterno?.cod_animal || "N/P" }}
+          {{ registryNumber(certificateData?.genealogy?.abuelo_paterno) }}
         </p>
       </div>
       <div class="flex justify-end gap-1.5 mb-5">
         <p class="m-0! font-bold text-end w-[150px]">REG INTL/ ASOC:</p>
         <p
-          class="m-0! font-bold border-black border-dashed border-s-[1.5px] border-b-[1.5px] border-e-[1.5px] text-center w-[100px] p-0.5"
+          class="m-0! font-bold border-black border-dashed border-s-[1.5px] border-b-[1.5px] border-e-[1.5px] text-center min-w-[100px] whitespace-nowrap p-0.5"
         >
-          N/P
+          {{ certificateData?.genealogy?.abuelo_paterno?.reg_intl || "N/P" }}
         </p>
       </div>
       <!-- -------------------- -->
@@ -193,17 +193,17 @@
       <div class="flex justify-end gap-1.5">
         <p class="m-0! font-bold text-end w-[150px]">REG ASOCABRA:</p>
         <p
-          class="m-0! font-bold border-black border-dashed border-s-[1.5px] border-b-[1.5px] border-e-[1.5px] text-center w-[100px] p-0.5"
+          class="m-0! font-bold border-black border-dashed border-s-[1.5px] border-b-[1.5px] border-e-[1.5px] text-center min-w-[100px] whitespace-nowrap p-0.5"
         >
-          {{ certificateData?.genealogy?.abuela_paterna?.cod_animal || "N/P" }}
+          {{ registryNumber(certificateData?.genealogy?.abuela_paterna) }}
         </p>
       </div>
       <div class="flex justify-end gap-1.5">
         <p class="m-0! font-bold text-end w-[150px]">REG INTL/ ASOC:</p>
         <p
-          class="m-0! font-bold border-black border-dashed border-s-[1.5px] border-b-[1.5px] border-e-[1.5px] text-center w-[100px] p-0.5"
+          class="m-0! font-bold border-black border-dashed border-s-[1.5px] border-b-[1.5px] border-e-[1.5px] text-center min-w-[100px] whitespace-nowrap p-0.5"
         >
-          N/P
+          {{ certificateData?.genealogy?.abuela_paterna?.reg_intl || "N/P" }}
         </p>
       </div>
       <!-- -------------------- -->
@@ -232,17 +232,17 @@
       <div class="flex justify-end gap-1.5">
         <p class="m-0! font-bold text-end w-[150px]">REG ASOCABRA:</p>
         <p
-          class="m-0! font-bold border-black border-dashed border-s-[1.5px] border-b-[1.5px] border-e-[1.5px] text-center w-[100px] p-0.5"
+          class="m-0! font-bold border-black border-dashed border-s-[1.5px] border-b-[1.5px] border-e-[1.5px] text-center min-w-[100px] whitespace-nowrap p-0.5"
         >
-          {{ certificateData?.genealogy?.madre?.cod_animal || "N/P" }}
+          {{ registryNumber(certificateData?.genealogy?.madre) }}
         </p>
       </div>
       <div class="flex justify-end gap-1.5">
         <p class="m-0! font-bold text-end w-[150px]">REG INTL/ ASOC:</p>
         <p
-          class="m-0! font-bold border-black border-dashed border-s-[1.5px] border-b-[1.5px] border-e-[1.5px] text-center w-[100px] p-0.5"
+          class="m-0! font-bold border-black border-dashed border-s-[1.5px] border-b-[1.5px] border-e-[1.5px] text-center min-w-[100px] whitespace-nowrap p-0.5"
         >
-          N/P
+          {{ certificateData?.genealogy?.madre?.reg_intl || "N/P" }}
         </p>
       </div>
     </div>
@@ -272,17 +272,17 @@
       <div class="flex justify-end gap-1.5">
         <p class="m-0! font-bold text-end w-[150px]">REG ASOCABRA:</p>
         <p
-          class="m-0! font-bold border-black border-dashed border-s-[1.5px] border-b-[1.5px] border-e-[1.5px] text-center w-[100px] p-0.5"
+          class="m-0! font-bold border-black border-dashed border-s-[1.5px] border-b-[1.5px] border-e-[1.5px] text-center min-w-[100px] whitespace-nowrap p-0.5"
         >
-          {{ certificateData?.genealogy?.abuelo_materno?.cod_animal || "N/P" }}
+          {{ registryNumber(certificateData?.genealogy?.abuelo_materno) }}
         </p>
       </div>
       <div class="flex justify-end gap-1.5 mb-5">
         <p class="m-0! font-bold text-end w-[150px]">REG INTL/ ASOC:</p>
         <p
-          class="m-0! font-bold border-black border-dashed border-s-[1.5px] border-b-[1.5px] border-e-[1.5px] text-center w-[100px] p-0.5"
+          class="m-0! font-bold border-black border-dashed border-s-[1.5px] border-b-[1.5px] border-e-[1.5px] text-center min-w-[100px] whitespace-nowrap p-0.5"
         >
-          N/P
+          {{ certificateData?.genealogy?.abuelo_materno?.reg_intl || "N/P" }}
         </p>
       </div>
       <!-- -------------------- -->
@@ -310,17 +310,17 @@
       <div class="flex justify-end gap-1.5">
         <p class="m-0! font-bold text-end w-[150px]">REG ASOCABRA:</p>
         <p
-          class="m-0! font-bold border-black border-dashed border-s-[1.5px] border-b-[1.5px] border-e-[1.5px] text-center w-[100px] p-0.5"
+          class="m-0! font-bold border-black border-dashed border-s-[1.5px] border-b-[1.5px] border-e-[1.5px] text-center min-w-[100px] whitespace-nowrap p-0.5"
         >
-          {{ certificateData?.genealogy?.abuela_materna?.cod_animal || "N/P" }}
+          {{ registryNumber(certificateData?.genealogy?.abuela_materna) }}
         </p>
       </div>
       <div class="flex justify-end gap-1.5">
         <p class="m-0! font-bold text-end w-[150px]">REG INTL/ ASOC:</p>
         <p
-          class="m-0! font-bold border-black border-dashed border-s-[1.5px] border-b-[1.5px] border-e-[1.5px] text-center w-[100px] p-0.5"
+          class="m-0! font-bold border-black border-dashed border-s-[1.5px] border-b-[1.5px] border-e-[1.5px] text-center min-w-[100px] whitespace-nowrap p-0.5"
         >
-          N/P
+          {{ certificateData?.genealogy?.abuela_materna?.reg_intl || "N/P" }}
         </p>
       </div>
       <!-- -------------------- -->
@@ -337,7 +337,9 @@
         <p class="m-0! font-bold border-e-[1.5px] border-black border-dashed w-[125px]">
           Clasificacíon:
         </p>
-        <p class="m-0! font-bold border-black border-dashed ps-2">Alpina</p>
+        <p class="m-0! font-bold border-black border-dashed ps-2">
+          {{ certificateData?.animal?.raza?.nom_raza || certificateData?.animal?.raza?.desc_raza || "N/P" }}
+        </p>
       </div>
       <div
         class="flex border-s-[1.5px] border-b-[1.5px] border-e-[1.5px] border-black border-dashed ps-2  pb-1"
@@ -345,7 +347,9 @@
         <p class="m-0! font-bold border-e-[1.5px] border-black border-dashed w-[125px]">
           Tipo Racial:
         </p>
-        <p class="m-0! font-bold border-black border-dashed ps-2">A5(50% A)</p>
+        <p class="m-0! font-bold border-black border-dashed ps-2">
+          {{ certificateData?.animal?.nomb_sangre || "N/P" }}
+        </p>
       </div>
       <div
         class="flex border-s-[1.5px] border-b-[1.5px] border-e-[1.5px] border-black border-dashed ps-2 w-[60%]"
@@ -353,7 +357,9 @@
         <p class="m-0! font-bold border-e-[1.5px] border-black border-dashed  pb-1">
           Fecha de Emisión:
         </p>
-        <p class="m-0! font-bold border-black border-dashed ps-2">12/03/2024</p>
+        <p class="m-0! font-bold border-black border-dashed ps-2">
+          {{ (certificateData?.fecha_emision | date : "dd/MM/yyyy") || "N/P" }}
+        </p>
       </div>
     </div>
     <div class="w-1/2 flex flex-col items-center justify-end">
