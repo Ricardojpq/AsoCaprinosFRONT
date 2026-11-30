@@ -1,10 +1,10 @@
 import { Component, DestroyRef, OnInit, inject, signal, computed } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject } from 'rxjs';
-import { switchMap } from 'rxjs/operators';
+import { of, Subject } from 'rxjs';
+import { catchError, finalize, switchMap } from 'rxjs/operators';
 import { FarmContextService } from '@core/services/farm-context.service';
 import { SyncService } from '@core/services/sync.service';
-import { ConflictError } from '@core/errors/app-errors';
+import { AppError, ConflictError } from '@core/errors/app-errors';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ReproductionService } from '../../services/reproduction.service';
@@ -24,6 +24,7 @@ import { TagModule } from 'primeng/tag';
 import { CardModule } from 'primeng/card';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { MessageService, ConfirmationService } from 'primeng/api';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { TooltipModule } from 'primeng/tooltip';
 import { CheckboxModule } from 'primeng/checkbox';
 import { TextareaModule } from 'primeng/textarea';
@@ -57,6 +58,7 @@ import { LucideAngularModule, Plus, Search, Check, X, Eye, UserPlus, ClipboardLi
     IconFieldModule,
     InputIconModule,
     InputNumberModule,
+    TranslocoPipe,
     LucideAngularModule
   ],
   providers: [MessageService, ConfirmationService],
@@ -107,7 +109,7 @@ export class MatingSeason implements OnInit {
   
   // Búsqueda de hembras
   searchFemaleTerm = '';
-  femaleFound = signal<any | null>(null);
+  femalesFound = signal<any[]>([]);
   loadingSearch = signal(false);
 
   // Form data
@@ -118,6 +120,7 @@ export class MatingSeason implements OnInit {
     modalidad_corral: 'HEMBRAS_AL_MACHO',
     corral_id: undefined
   };
+  seasonStartDate: Date | null = null;
 
   // Corrales disponibles para selección
   corrales = signal<any[]>([]);
@@ -125,11 +128,12 @@ export class MatingSeason implements OnInit {
   
   // Corrales destino para finalizar/cancelar
   showEndSeasonDialog = signal(false);
+  cancellingSeason = signal(false);
   corralDestinoHembrasId: number | null = null;
   corralDestinoMachoId: number | null = null;
 
   // Filtro de raza para hembras
-  filterRaza = signal<string | null>(null);
+  filterRaza = signal<number | null>(null);
   razas = signal<any[]>([]);
 
   // Available animals
@@ -181,30 +185,24 @@ export class MatingSeason implements OnInit {
   private setupDialogRequestPipelines(): void {
     this.detailsRequest$
       .pipe(
-        switchMap(id => this.reproductionService.getMatingSeason(id)),
+        switchMap(id => this.reproductionService.getMatingSeason(id).pipe(catchError(() => of(null)))),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
         next: response => {
-          this.selectedSeason.set(response.data);
-          this.showDetailDialog.set(true);
-        },
-        error: () => {
+          if (response) this.selectedSeason.set(response.data);
           this.showDetailDialog.set(true);
         }
       });
 
     this.resultRequest$
       .pipe(
-        switchMap(id => this.reproductionService.getMatingSeason(id)),
+        switchMap(id => this.reproductionService.getMatingSeason(id).pipe(catchError(() => of(null)))),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
         next: response => {
-          this.selectedSeason.set(response.data);
-          this.showResultDialog.set(true);
-        },
-        error: () => {
+          if (response) this.selectedSeason.set(response.data);
           this.showResultDialog.set(true);
         }
       });
@@ -217,7 +215,7 @@ export class MatingSeason implements OnInit {
    */
   private setupAutoSync(): void {
     this.sync
-      .register({ intervalMs: 60_000, refreshOnFocus: true, refreshOnReconnect: true, immediate: false })
+      .register({ intervalMs: 60_000, refreshOnFocus: true, refreshOnReconnect: true, immediate: false }, this.destroyRef)
       .subscribe(() => {
         // Evitar pisar una edición en curso o diálogos abiertos de creación.
         if (this.mutating() || this.showCreateDialog() || this.showAddFemaleDialog()) return;
@@ -305,10 +303,13 @@ export class MatingSeason implements OnInit {
   }
 
   openCreateDialog(): void {
+    const today = new Date();
+    this.minDate = today;
+    this.seasonStartDate = today;
     this.newSeason = {
       cod_finca: this.selectedFarm || 0,
       macho_id: 0,
-      fecha_inicio: formatDateLocal(new Date()),
+      fecha_inicio: formatDateLocal(today),
       modalidad_corral: 'HEMBRAS_AL_MACHO',
       corral_id: undefined
     };
@@ -326,6 +327,25 @@ export class MatingSeason implements OnInit {
     }
     
     this.showCreateDialog.set(true);
+  }
+
+  get corralRequired(): boolean {
+    return this.newSeason.modalidad_corral === 'TODOS_A_CORRAL_NUEVO';
+  }
+
+  /** "Hembras al macho" usa el corral del macho: sin él (ni corral elegido) la temporada queda sin corral. */
+  get maleWithoutCorral(): boolean {
+    return (
+      this.newSeason.modalidad_corral === 'HEMBRAS_AL_MACHO' &&
+      !!this.selectedMacho() &&
+      !this.selectedMacho().cod_corral &&
+      !this.newSeason.corral_id
+    );
+  }
+
+  setSeasonStartDate(date: Date | null): void {
+    this.seasonStartDate = date;
+    this.newSeason.fecha_inicio = date ? formatDateLocal(date) : '';
   }
 
   // =====================================================
@@ -404,6 +424,15 @@ export class MatingSeason implements OnInit {
       return;
     }
 
+    if (this.corralRequired && !this.newSeason.corral_id) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Advertencia',
+        detail: 'Seleccione el corral: es obligatorio con la modalidad "Todos a Corral Nuevo"'
+      });
+      return;
+    }
+
     if (this.selectedFemales().length === 0) {
       this.messageService.add({
         severity: 'warn',
@@ -413,13 +442,18 @@ export class MatingSeason implements OnInit {
       return;
     }
 
+    if (this.mutating()) return;
+    this.mutating.set(true);
+
     // Incluir hembras en la creación
     const requestData = {
       ...this.newSeason,
-      hembras_ids: this.selectedFemales().map(h => h.id)
+      hembras_ids: [...new Set(this.selectedFemales().map(h => h.id))]
     };
 
-    this.reproductionService.createBreedingSeasons(requestData).subscribe({
+    this.reproductionService.createBreedingSeasons(requestData).pipe(
+      finalize(() => this.mutating.set(false))
+    ).subscribe({
       next: (response) => {
         this.messageService.add({
           severity: 'success',
@@ -432,6 +466,8 @@ export class MatingSeason implements OnInit {
         this.loadSeasons();
       },
       error: (error) => {
+        // errorInterceptor ya mostró el mensaje del API.
+        if (error instanceof AppError) return;
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
@@ -449,6 +485,7 @@ export class MatingSeason implements OnInit {
     this.selectedSeason.set(temporada);
     this.selectedFemales.set([]);
     this.femaleSearchTerm = '';
+    this.filterRaza.set(null);
     this.loadAvailableFemales(temporada.cod_finca);
     this.showAddFemaleDialog.set(true);
   }
@@ -457,12 +494,7 @@ export class MatingSeason implements OnInit {
     this.loadingFemale.set(true);
     this.reproductionService.getAvailableFemales(codFinca).subscribe({
       next: (response) => {
-        let hembras = response.data || [];
-        // Filtrar por raza si hay filtro activo
-        if (this.filterRaza()) {
-          hembras = hembras.filter((h: any) => h.cod_raza === this.filterRaza());
-        }
-        this.hembrasDisponibles.set(hembras);
+        this.hembrasDisponibles.set(response.data || []);
         this.loadingFemale.set(false);
       },
       error: () => {
@@ -477,7 +509,10 @@ export class MatingSeason implements OnInit {
   }
 
   get filteredFemales(): any[] {
-    const hembras = this.hembrasDisponibles();
+    const raza = this.filterRaza();
+    const hembras = raza
+      ? this.hembrasDisponibles().filter(h => h.cod_raza === raza)
+      : this.hembrasDisponibles();
     if (!this.femaleSearchTerm) return hembras;
     const term = this.femaleSearchTerm.toLowerCase();
     return hembras.filter(h => 
@@ -500,7 +535,7 @@ export class MatingSeason implements OnInit {
     if (this.mutating()) return; // Anti-race: bloquear doble submit
     this.mutating.set(true);
 
-    const femalesIds = this.selectedFemales().map(h => h.id);
+    const femalesIds = [...new Set<number>(this.selectedFemales().map(h => h.id))];
     this.reproductionService.addFemalesToSeason(temporada.id, {
       hembras_ids: femalesIds
     })
@@ -530,27 +565,31 @@ export class MatingSeason implements OnInit {
     this.resultRequest$.next(temporada.id);
   }
 
-  getSummaryResults(): { prenadas: number; vacias: number; enMonta: number; total: number } {
+  getSummaryResults(): { prenadas: number; vacias: number; enMonta: number; abortos: number; total: number } {
     const season = this.selectedSeason();
     if (!season || !season.hembras) {
-      return { prenadas: 0, vacias: 0, enMonta: 0, total: 0 };
+      return { prenadas: 0, vacias: 0, enMonta: 0, abortos: 0, total: 0 };
     }
     const females = season.hembras;
     return {
       prenadas: females.filter(h => h.estado_reproduccion === 'PREÑADA').length,
       vacias: females.filter(h => h.estado_reproduccion === 'VACIA').length,
       enMonta: females.filter(h => h.estado_reproduccion === 'EN_MONTA').length,
+      abortos: females.filter(h => h.estado_reproduccion === 'ABORTO').length,
       total: females.length
     };
   }
 
   endMatingSeason(temporada: TemporadaMonta): void {
+    this.openEndSeasonDialog(temporada, false);
+  }
+
+  private openEndSeasonDialog(temporada: TemporadaMonta, cancelling: boolean): void {
     this.selectedSeason.set(temporada);
+    this.cancellingSeason.set(cancelling);
     this.corralDestinoHembrasId = null;
     this.corralDestinoMachoId = null;
-    if (this.selectedFarm) {
-      this.loadCorrales(this.selectedFarm);
-    }
+    this.loadCorrales(temporada.cod_finca);
     this.showEndSeasonDialog.set(true);
   }
 
@@ -567,10 +606,15 @@ export class MatingSeason implements OnInit {
       return;
     }
 
+    if (this.mutating()) return;
+    this.mutating.set(true);
+
     this.reproductionService.endMatingSeason(temporada.id, {
       corral_destino_hembras_id: this.corralDestinoHembrasId,
       corral_destino_macho_id: this.corralDestinoMachoId
-    }).subscribe({
+    }).pipe(
+      finalize(() => this.mutating.set(false))
+    ).subscribe({
       next: () => {
         this.messageService.add({
           severity: 'success',
@@ -581,6 +625,8 @@ export class MatingSeason implements OnInit {
         this.loadSeasons();
       },
       error: (error) => {
+        // errorInterceptor ya mostró el mensaje del API.
+        if (error instanceof AppError) return;
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
@@ -591,13 +637,7 @@ export class MatingSeason implements OnInit {
   }
 
   cancelMatingSeason(temporada: TemporadaMonta): void {
-    this.selectedSeason.set(temporada);
-    this.corralDestinoHembrasId = null;
-    this.corralDestinoMachoId = null;
-    if (this.selectedFarm) {
-      this.loadCorrales(this.selectedFarm);
-    }
-    this.showEndSeasonDialog.set(true);
+    this.openEndSeasonDialog(temporada, true);
   }
 
   confirmCancelSeason(): void {
@@ -613,10 +653,15 @@ export class MatingSeason implements OnInit {
       return;
     }
 
+    if (this.mutating()) return;
+    this.mutating.set(true);
+
     this.reproductionService.cancelMatingSeason(temporada.id, {
       corral_destino_hembras_id: this.corralDestinoHembrasId,
       corral_destino_macho_id: this.corralDestinoMachoId
-    }).subscribe({
+    }).pipe(
+      finalize(() => this.mutating.set(false))
+    ).subscribe({
       next: () => {
         this.messageService.add({
           severity: 'success',
@@ -627,6 +672,8 @@ export class MatingSeason implements OnInit {
         this.loadSeasons();
       },
       error: (error) => {
+        // errorInterceptor ya mostró el mensaje del API.
+        if (error instanceof AppError) return;
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
@@ -647,6 +694,8 @@ export class MatingSeason implements OnInit {
         this.loadSeasons();
       },
       error: (error) => {
+        // errorInterceptor ya mostró el mensaje del API.
+        if (error instanceof AppError) return;
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
@@ -667,6 +716,8 @@ export class MatingSeason implements OnInit {
         this.loadSeasons();
       },
       error: (error) => {
+        // errorInterceptor ya mostró el mensaje del API.
+        if (error instanceof AppError) return;
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
@@ -735,7 +786,7 @@ export class MatingSeason implements OnInit {
 
   openSearchFemaleDialog(): void {
     this.searchFemaleTerm = '';
-    this.femaleFound.set(null);
+    this.femalesFound.set([]);
     this.showSearchFemaleDialog.set(true);
   }
 
@@ -756,31 +807,28 @@ export class MatingSeason implements OnInit {
     this.reproductionService.getActiveMatingSeasons().subscribe({
       next: (response) => {
         const activeSeasons = response.data || [];
-        let foundSeason: any = null;
-
-        for (const season of activeSeasons) {
-          if (season.hembras) {
-            const female = season.hembras.find((h: any) => 
+        const matches = activeSeasons.flatMap((season: any) =>
+          (season.hembras || [])
+            .filter((h: any) =>
               h.hembra?.nomb_animal?.toLowerCase().includes(term) ||
               h.hembra?.cod_animal?.toLowerCase().includes(term)
-            );
-            if (female) {
-              foundSeason = {
-                hembra: female.hembra,
-                season: season,
-                macho: season.macho,
-                fechaMonta: female.fecha_monta,
-                estadoReproduction: female.estado_reproduccion
-              };
-              break;
-            }
-          }
-        }
+            )
+            .map((female: any) => ({
+              hembra: female.hembra,
+              season,
+              macho: season.macho,
+              fechaMonta: female.fecha_monta,
+              estadoReproduction: female.estado_reproduccion
+            }))
+        );
+        // El código exacto manda; si no lo hay, se muestran todas las coincidencias.
+        const exact = matches.filter((m: any) => m.hembra?.cod_animal?.toLowerCase() === term);
+        const found = exact.length ? exact : matches;
 
-        this.femaleFound.set(foundSeason);
+        this.femalesFound.set(found);
         this.loadingSearch.set(false);
 
-        if (!foundSeason) {
+        if (found.length === 0) {
           this.messageService.add({
             severity: 'info',
             summary: 'No encontrada',

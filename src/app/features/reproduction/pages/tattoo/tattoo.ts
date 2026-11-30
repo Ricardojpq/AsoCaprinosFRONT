@@ -1,9 +1,11 @@
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
+import { finalize } from 'rxjs/operators';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { FarmContextService } from '@core/services/farm-context.service';
+import { AppError } from '@core/errors/app-errors';
 import { environment } from '../../../../../environments/environment';
 
 import { TableModule } from 'primeng/table';
@@ -16,6 +18,7 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 import { MessageService, ConfirmationService } from 'primeng/api';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { LucideAngularModule, Check, RefreshCw, Sparkles } from 'lucide-angular';
 
 interface CriaPendiente {
@@ -40,7 +43,7 @@ interface ApiResponse<T> {
   imports: [
     CommonModule, FormsModule, TableModule, ButtonModule, DialogModule,
     InputTextModule, SelectModule, ToastModule, ConfirmDialogModule,
-    TagModule, TooltipModule, LucideAngularModule,
+    TagModule, TooltipModule, TranslocoPipe, LucideAngularModule,
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './tattoo.html',
@@ -60,6 +63,7 @@ export class TatuarCriasComponent implements OnInit {
 
   crias = signal<CriaPendiente[]>([]);
   loading = signal(false);
+  readonly saving = signal(false);
   selectedCrias = signal<CriaPendiente[]>([]);
   showTattooDialog = signal(false);
   tattooingCria = signal<CriaPendiente | null>(null);
@@ -98,11 +102,12 @@ export class TatuarCriasComponent implements OnInit {
 
   fetchSugeridoCodAnimal(): void {
     const farmId = this.selectedFarm;
-    if (!farmId) return;
-    this.http.get<ApiResponse<{cod_animal: string}>>(`${this.apiUrl}/reproduccion/crias/siguiente-cod-animal?cod_finca=${farmId}`)
+    const cria = this.tattooingCria();
+    if (!farmId || !cria) return;
+    this.http.get<ApiResponse<{cod_animal: string}>>(`${this.apiUrl}/reproduccion/crias/siguiente-cod-animal?cod_finca=${farmId}&cria_id=${cria.id}`)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (res) => { if (!this.codAnimal) this.codAnimal = res.data?.cod_animal || ''; },
+        next: (res) => { if (this.tattooingCria()?.id === cria.id && res.data?.cod_animal) this.codAnimal = res.data.cod_animal; },
         error: () => {},
       });
   }
@@ -114,15 +119,19 @@ export class TatuarCriasComponent implements OnInit {
       return;
     }
 
+    if (this.saving()) return;
+    this.saving.set(true);
     this.http.post<ApiResponse<any>>(`${this.apiUrl}/reproduccion/crias/${cria.id}/tatuar`, {
       cod_animal: this.codAnimal.trim(),
-    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    }).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.saving.set(false))).subscribe({
       next: () => {
         this.messageService.add({ severity: 'success', summary: 'Éxito', detail: 'Cría tatuada exitosamente' });
         this.showTattooDialog.set(false);
         this.loadCrias();
       },
       error: (err) => {
+        // errorInterceptor ya mostró el mensaje del API.
+        if (err instanceof AppError) return;
         this.messageService.add({ severity: 'error', summary: 'Error', detail: err.error?.message || 'Error al tatuar' });
       },
     });

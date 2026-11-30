@@ -21,6 +21,7 @@ import { AnimalDetailDialogComponent } from './components/animal-detail-dialog/a
 import { AnimalDto, AnimalCreateDto, AnimalUpdateDto } from './models';
 import { CatalogOptions } from './models/interfaces';
 import { AnimalsService } from './services/animals-service';
+import { AppError } from '@core/errors/app-errors';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
@@ -124,15 +125,19 @@ export class Animals implements OnInit, OnDestroy, CanComponentDeactivate {
     const farmId = localStorage.getItem('selected_finca');
     const corrales$ = farmId
       ? this.http.get<{data: any[]}>(`${environment.apiUrl}/api/v1/corrales/finca/${farmId}`)
-      : this.http.get<{data: any[]}>(`${environment.apiUrl}/api/v1/corrales`);
+      : this.http.get<{data: any}>(`${environment.apiUrl}/api/v1/corrales?per_page=100`);
+
+    // Un catálogo sin permiso (403) queda vacío sin arrastrar a los demás; errorInterceptor avisa.
+    const load = <T>(catalog$: Observable<T>) => firstValueFrom(catalog$).catch(() => null);
 
     Promise.all([
-      firstValueFrom(razas$),
-      firstValueFrom(colores$),
-      firstValueFrom(tiposPelo$),
-      firstValueFrom(corrales$),
+      load(razas$),
+      load(colores$),
+      load(tiposPelo$),
+      load<{ data: any }>(corrales$),
     ]).then(([razas, colores, tiposPelo, corralesRes]) => {
-      const corralesData = (corralesRes as any).data || corralesRes || [];
+      const corralesPage = corralesRes?.data || [];
+      const corralesData = Array.isArray(corralesPage) ? corralesPage : corralesPage.data;
       const catalogOptions: CatalogOptions = {
         sex: [
           { label: 'Macho', value: 'M' },
@@ -354,6 +359,8 @@ export class Animals implements OnInit, OnDestroy, CanComponentDeactivate {
           });
         },
         error: (error) => {
+          // errorInterceptor ya mostró el mensaje del API.
+          if (error instanceof AppError) return;
           console.error('Error deleting animal:', error);
           this.messageService.add({
             severity: 'error',
@@ -395,6 +402,8 @@ export class Animals implements OnInit, OnDestroy, CanComponentDeactivate {
           this.loadAnimals(); // Recargar la lista
         },
         error: (error) => {
+          // errorInterceptor ya mostró el mensaje del API.
+          if (error instanceof AppError) return;
           console.error('Error creating animal:', error);
           console.error('Error details:', error.error);
           
@@ -447,6 +456,8 @@ export class Animals implements OnInit, OnDestroy, CanComponentDeactivate {
           });
         },
         error: (error) => {
+          // errorInterceptor ya mostró el mensaje del API.
+          if (error instanceof AppError) return;
           console.error('Error updating animal:', error);
           this.messageService.add({
             severity: 'error',

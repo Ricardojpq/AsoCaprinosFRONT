@@ -21,12 +21,15 @@ describe('Animals', () => {
 
   beforeEach(async () => {
     animalsService = jasmine.createSpyObj('AnimalsService', [
-      'getAnimals$', 'addAnimal$', 'updateAnimal$', 'deleteAnimal$'
+      'getAnimals$', 'addAnimal$', 'updateAnimal$', 'deleteAnimal$', 'getSexOptions', 'getOriginOptions',
+      'getStatusOptions', 'getConceptionTypeOptions', 'getBirthTypeOptions'
     ]);
     animalsService.getAnimals$.and.returnValue(of({ data: [], total: 0 } as any));
 
     const catalogsService = jasmine.createSpyObj('CatalogsService', ['getAllBreeds$', 'getAllColors$', 'getAllHairTypes$']);
     catalogsService.getAllBreeds$.and.returnValue(of([]));
+    catalogsService.getAllColors$.and.returnValue(of([]));
+    catalogsService.getAllHairTypes$.and.returnValue(of([]));
 
     await TestBed.configureTestingModule({
       imports: [Animals, NoopAnimationsModule],

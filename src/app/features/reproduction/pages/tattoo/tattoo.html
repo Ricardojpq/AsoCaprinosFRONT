@@ -56,7 +56,7 @@
       </tr>
     </ng-template>
     <ng-template pTemplate="emptymessage">
-      <tr><td colspan="7" class="text-center text-muted-color">No hay crías pendientes de tatuar</td></tr>
+      <tr><td colspan="7" class="text-center text-muted-color">{{ selectedFarm ? 'No hay crías pendientes de tatuar' : ('reproduction.noFarm' | transloco) }}</td></tr>
     </ng-template>
   </p-table>
 </div>
@@ -84,8 +84,8 @@
         <div>
           <label class="block text-sm font-medium text-muted-color mb-1">Código del Animal *</label>
           <div class="flex gap-2">
-            <input type="text" pInputText [(ngModel)]="codAnimal"
-              placeholder="Ej: 42"
+            <input type="text" pInputText [(ngModel)]="codAnimal" maxlength="10"
+              placeholder="Ej: HLE-H1"
               class="flex-1">
             <p-button
               [rounded]="true"
@@ -103,6 +103,6 @@
   </ng-template>
   <ng-template pTemplate="footer">
     <p-button label="Cancelar" [text]="true" (onClick)="showTattooDialog.set(false)"></p-button>
-    <p-button label="Tatuar" severity="success" (onClick)="tatuarCria()" [disabled]="!codAnimal.trim()"></p-button>
+    <p-button label="Tatuar" severity="success" [loading]="saving()" (onClick)="tatuarCria()" [disabled]="!codAnimal.trim()"></p-button>
   </ng-template>
 </p-dialog>

@@ -158,6 +158,6 @@
   </div>
   <ng-template pTemplate="footer">
     <p-button label="Cancelar" [text]="true" (onClick)="showDesteteDialog.set(false)"></p-button>
-    <p-button label="Registrar" (onClick)="registerWeaning()"></p-button>
+    <p-button label="Registrar" [loading]="saving()" (onClick)="registerWeaning()"></p-button>
   </ng-template>
 </p-dialog>

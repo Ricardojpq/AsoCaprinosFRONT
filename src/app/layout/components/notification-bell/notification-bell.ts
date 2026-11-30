@@ -76,7 +76,7 @@ import { ReproductiveAlertsService, ReproductiveAlert } from '@core/services/rep
         }
 
         <div class="px-4 py-2 border-t border-surface">
-          <a routerLink="/reproduccion/dashboard" class="text-xs text-blue-500 hover:underline">
+          <a routerLink="/Reproduction/dashboard" class="text-xs text-blue-500 hover:underline">
             Ver dashboard reproductivo →
           </a>
         </div>

@@ -35,11 +35,10 @@ export interface SyncOptions {
 @Injectable({ providedIn: 'root' })
 export class SyncService {
   /**
-   * Crea un stream de revalidación. Debe llamarse desde un contexto
-   * con DestroyRef (componente o injection context).
+   * Crea un stream de revalidación. Fuera de un contexto de inyección
+   * (por ejemplo, desde ngOnInit) hay que pasar el DestroyRef del componente.
    */
-  register(options: SyncOptions): Observable<number> {
-    const destroyRef = inject(DestroyRef);
+  register(options: SyncOptions, destroyRef: DestroyRef = inject(DestroyRef)): Observable<number> {
 
     const streams: Observable<number>[] = [];
 

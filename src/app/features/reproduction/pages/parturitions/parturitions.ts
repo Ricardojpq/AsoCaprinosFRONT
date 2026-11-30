@@ -1,6 +1,9 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FarmContextService } from '@core/services/farm-context.service';
+import { AppError } from '@core/errors/app-errors';
+import { formatDateLocal, parseDateLocal } from '@core/utils/date-utils';
 import { CommonModule } from '@angular/common';
+import { finalize } from 'rxjs/operators';
 import { FormsModule } from '@angular/forms';
 import { ReproductionService } from '../../services/reproduction.service';
 import { Parto, CreatePartoRequest } from '../../models';
@@ -79,6 +82,7 @@ export class Partos implements OnInit {
   showEditDialog = signal(false);
   selectedParto = signal<Parto | null>(null);
   editParto: any = {};
+  editBirthDate: Date | null = null;
   
   // Filtros - usando finca del contexto global
   fechaInicio = signal<Date | null>(null);
@@ -144,9 +148,13 @@ export class Partos implements OnInit {
 
   newParto: CreatePartoRequest = {
     cod_finca: 0,
-    fecha: new Date().toISOString().split('T')[0],
+    fecha: formatDateLocal(new Date()),
     detalles: []
   };
+  birthDate: Date | null = new Date();
+  readonly saving = signal(false);
+  today = new Date();
+  private birthDateTyped = false;
 
   // Computed para resumen
   resumenDetalles = computed(() => {
@@ -204,7 +212,7 @@ export class Partos implements OnInit {
   }
 
   formatDate(date: Date): string {
-    return date.toISOString().split('T')[0];
+    return formatDateLocal(date);
   }
 
   clearFilters(): void {
@@ -260,8 +268,25 @@ export class Partos implements OnInit {
     };
   }
 
+  /** Fecha escrita por el usuario: ya no se autollena. */
+  onBirthDateTyped(date: Date | null): void {
+    this.birthDateTyped = !!date;
+    this.setBirthDate(date);
+  }
+
+  setBirthDate(date: Date | null): void {
+    this.birthDate = date;
+    this.newParto.fecha = date ? formatDateLocal(date) : '';
+  }
+
+  setEditBirthDate(date: Date | null): void {
+    this.editBirthDate = date;
+    this.editParto.fecha = date ? formatDateLocal(date) : '';
+  }
+
   openEditDialog(parto: Parto): void {
     this.selectedParto.set(parto);
+    this.editBirthDate = parto.fecha ? parseDateLocal(parto.fecha) : null;
     this.editParto = {
       id: parto.id,
       fecha: parto.fecha,
@@ -280,10 +305,12 @@ export class Partos implements OnInit {
       return;
     }
 
+    if (this.saving()) return;
+    this.saving.set(true);
     this.reproductionService.updateBirth(this.editParto.id, {
       fecha: this.editParto.fecha,
       observaciones: this.editParto.observaciones
-    }).subscribe({
+    }).pipe(finalize(() => this.saving.set(false))).subscribe({
       next: () => {
         this.messageService.add({
           severity: 'success',
@@ -294,6 +321,8 @@ export class Partos implements OnInit {
         this.loadBirths();
       },
       error: (error) => {
+        // errorInterceptor ya mostró el mensaje del API.
+        if (error instanceof AppError) return;
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
@@ -322,11 +351,13 @@ export class Partos implements OnInit {
     const detalle = this.editingDetalle();
     if (!detalle) return;
 
+    if (this.saving()) return;
+    this.saving.set(true);
     this.reproductionService.updateBirthDetail(detalle.id, {
       tipo_parto: detalle.tipo_parto,
       estado_madre_post_parto: detalle.estado_madre_post_parto,
       observaciones: detalle.observaciones
-    }).subscribe({
+    }).pipe(finalize(() => this.saving.set(false))).subscribe({
       next: () => {
         this.messageService.add({
           severity: 'success',
@@ -343,6 +374,8 @@ export class Partos implements OnInit {
         }
       },
       error: (error) => {
+        // errorInterceptor ya mostró el mensaje del API.
+        if (error instanceof AppError) return;
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
@@ -388,12 +421,14 @@ export class Partos implements OnInit {
     const cria = this.editingCria();
     if (!cria) return;
 
+    if (this.saving()) return;
+    this.saving.set(true);
     this.reproductionService.updateOffspring(cria.id, {
       sexo: cria.sexo,
       peso_nacimiento: cria.peso_nacimiento,
       estado_nacimiento: cria.estado_nacimiento,
       observaciones: cria.observaciones
-    }).subscribe({
+    }).pipe(finalize(() => this.saving.set(false))).subscribe({
       next: () => {
         this.messageService.add({
           severity: 'success',
@@ -408,6 +443,8 @@ export class Partos implements OnInit {
         }
       },
       error: (error) => {
+        // errorInterceptor ya mostró el mensaje del API.
+        if (error instanceof AppError) return;
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
@@ -474,9 +511,12 @@ export class Partos implements OnInit {
   openCreateDialog(): void {
     this.newParto = {
       cod_finca: this.selectedFarm || 0,
-      fecha: new Date().toISOString().split('T')[0],
+      fecha: formatDateLocal(new Date()),
       detalles: []
     };
+    this.today = new Date();
+    this.birthDate = this.today;
+    this.birthDateTyped = false;
     this.selectedResponsable.set(null);
     this.detallesPartoTemp.set([]);
     this.currentStep.set(0);
@@ -584,10 +624,11 @@ export class Partos implements OnInit {
   }
 
   selectHembraParaParto(hembraData: any): void {
-    // Auto-set fecha del parto desde fecha_parto_estimada de la hembra (editable)
+    // Autollenar con la estimada de la primera hembra, si no la escribió el usuario y no es futura.
     const fechaEstimada = hembraData.fecha_parto_estimada || hembraData.hembra?.fecha_parto_estimada;
-    if (fechaEstimada) {
-      this.newParto.fecha = fechaEstimada;
+    if (fechaEstimada && !this.birthDateTyped && this.detallesPartoTemp().length === 0) {
+      const estimada = parseDateLocal(fechaEstimada);
+      if (estimada <= this.today) this.setBirthDate(estimada);
     }
     
     this.currentHembraDetalle.set({
@@ -728,7 +769,9 @@ export class Partos implements OnInit {
       header: 'Confirmar Registro',
       icon: 'pi pi-exclamation-triangle',
       accept: () => {
-        this.reproductionService.createBirth(partoData).subscribe({
+        if (this.saving()) return;
+        this.saving.set(true);
+        this.reproductionService.createBirth(partoData).pipe(finalize(() => this.saving.set(false))).subscribe({
           next: () => {
             this.messageService.add({
               severity: 'success',
@@ -740,6 +783,8 @@ export class Partos implements OnInit {
             this.loadPregnantFemales();
           },
           error: (error) => {
+            // errorInterceptor ya mostró el mensaje del API.
+            if (error instanceof AppError) return;
             this.messageService.add({
               severity: 'error',
               summary: 'Error',

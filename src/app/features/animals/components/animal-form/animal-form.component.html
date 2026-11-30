@@ -12,6 +12,7 @@
           @if (hasError('nomb_animal')) { <li>Nombre</li> }
           @if (hasError('sexo_animal')) { <li>Sexo</li> }
           @if (hasError('fec_nacim')) { <li>Fecha de Nacimiento</li> }
+          @if (hasError('fec_ingreso')) { <li>Fecha de Ingreso</li> }
           @if (hasError('cod_raza')) { <li>Raza</li> }
           @if (hasError('origen')) { <li>Origen</li> }
           @if (hasError('cod_finca_actual')) { <li>Finca Actual</li> }
@@ -53,6 +54,7 @@
               pInputText
               id="cod_animal"
               formControlName="cod_animal"
+              maxlength="10"
               class="w-full"
               [class.ng-invalid]="hasError('cod_animal')"
             />
@@ -114,7 +116,7 @@
 
           <!-- Fecha Ingreso -->
           <div class="field">
-            <label for="fec_ingreso">Fecha Ingreso</label>
+            <label for="fec_ingreso" class="field-required">Fecha Ingreso</label>
             <p-datepicker
               id="fec_ingreso"
               formControlName="fec_ingreso"
@@ -124,7 +126,11 @@
               placeholder="Seleccione fecha"
               class="w-full"
               [fluid]="true"
+              [class.ng-invalid]="hasError('fec_ingreso')"
             />
+            @if (hasError('fec_ingreso')) {
+              <small class="field-error">{{ getErrorMessage('fec_ingreso') }}</small>
+            }
           </div>
 
           <!-- Raza -->
@@ -603,6 +609,7 @@
               pTextarea
               id="observac"
               formControlName="observac"
+              maxlength="100"
               rows="6"
               class="w-full"
               placeholder="Notas sobre el animal: manejo, sanidad, observaciones del clasificador…"

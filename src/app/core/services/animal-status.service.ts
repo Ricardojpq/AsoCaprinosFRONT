@@ -104,7 +104,7 @@ export class AnimalStatusService {
    * Obtener historial de estados de un animal
    */
   getAnimalHistory(animalId: number, tipo?: string): Observable<ApiResponse<StatusHistory[]>> {
-    let params = new HttpParams();
+    let params = new HttpParams().set('per_page', '100');
     if (tipo) params = params.set('tipo', tipo);
     return this.http.get<ApiResponse<StatusHistory[]>>(`${this.apiUrl}/reproduccion/estados-animal/animal/${animalId}/historial`, { params });
   }
@@ -127,7 +127,7 @@ export class AnimalStatusService {
    * Obtener fincas disponibles
    */
   getFarms(): Observable<ApiResponse<any[]>> {
-    return this.http.get<ApiResponse<any[]>>(`${this.apiUrl}/fincas`);
+    return this.http.get<ApiResponse<any[]>>(`${this.apiUrl}/fincas`, { params: { per_page: 1000 } });
   }
 
   // =====================================================

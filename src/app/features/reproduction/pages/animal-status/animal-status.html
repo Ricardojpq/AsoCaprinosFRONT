@@ -206,6 +206,7 @@
     <p-button 
       label="Cambiar Estado"
       (click)="changeStatus()"
+      [loading]="saving()"
       [disabled]="!selectedStatusType() || !selectedNewStatus()">
       <lucide-icon [img]="checkIcon" size="16"></lucide-icon>
     </p-button>

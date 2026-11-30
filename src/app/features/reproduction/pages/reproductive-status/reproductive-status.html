@@ -315,6 +315,7 @@
     <p-button 
       label="Cambiar Estado"
       (onClick)="changeStatus()"
+      [loading]="saving()"
       [disabled]="!selectedNewStatus()">
       <lucide-icon [img]="checkIcon" size="16" class="mr-2"></lucide-icon>
     </p-button>

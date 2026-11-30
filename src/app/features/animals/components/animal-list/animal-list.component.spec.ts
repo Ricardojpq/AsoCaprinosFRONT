@@ -21,6 +21,7 @@ describe('AnimalListComponent', () => {
 
     fixture = TestBed.createComponent(AnimalListComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('animals', []);
     fixture.detectChanges();
   });
 

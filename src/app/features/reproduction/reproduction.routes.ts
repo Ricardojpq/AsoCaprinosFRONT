@@ -57,7 +57,7 @@ export const REPRODUCCION_ROUTES: Routes = [
   },
   {
     path: 'tatuar-crias',
-    canActivate: [modulePermissionGuard('Reproduction/tatuar-crias')],
+    canActivate: [modulePermissionGuard('Reproduction/partos')],
     loadComponent: () =>
       import('./pages/tattoo/tattoo').then((c) => c.TatuarCriasComponent),
   },

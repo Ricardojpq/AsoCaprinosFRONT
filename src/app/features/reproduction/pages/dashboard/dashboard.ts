@@ -8,6 +8,7 @@ import { environment } from '../../../../../environments/environment';
 import { CardModule } from 'primeng/card';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { ProgressBarModule } from 'primeng/progressbar';
 import { LucideAngularModule, Activity, Baby, Heart, Milk, Scissors, Calendar, TrendingUp, AlertTriangle } from 'lucide-angular';
 
@@ -17,13 +18,13 @@ interface DashboardData {
   partos: { totalPartos: number; totalCrias: number; criasVivas: number; criasMuertas: number; prolificidad: number; mortalidadNeonatal: number };
   lactancia: { enCalostro: number; lactando: number; destetados: number };
   crias: { totalCrias: number; sinTatuar: number; tatuadas: number };
-  proximos_eventos: { tipo: string; fecha: string; animal: string }[];
+  proximos_eventos: { tipo: string; fecha: string; animal: string; vencido?: boolean }[];
 }
 
 @Component({
   selector: 'app-dashboard-reproduccion',
   standalone: true,
-  imports: [CommonModule, CardModule, TagModule, TooltipModule, ProgressBarModule, LucideAngularModule],
+  imports: [CommonModule, CardModule, TagModule, TooltipModule, ProgressBarModule, TranslocoPipe, LucideAngularModule],
   template: `
     <div class="p-4">
       <h2 class="text-2xl font-bold text-color mb-1">Dashboard Reproductivo</h2>
@@ -33,6 +34,10 @@ interface DashboardData {
         <div class="flex justify-center py-12">
           <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
         </div>
+      } @else if (noFarm || loadError()) {
+        <p class="text-center text-muted-color py-12">
+          {{ (noFarm ? 'reproduction.noFarm' : 'reproduction.dashboardError') | transloco }}
+        </p>
       } @else if (data()) {
         <!-- KPI Cards Row 1: Temporadas y Preñez -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
@@ -143,13 +148,16 @@ interface DashboardData {
           <div class="bg-surface-0 dark:bg-surface-900 rounded-xl shadow-sm border p-5">
             <h3 class="font-semibold text-color mb-4">Próximos Eventos</h3>
             <div class="space-y-3">
-              @for (evento of data()!.proximos_eventos; track evento.fecha + evento.animal) {
+              @for (evento of data()!.proximos_eventos; track evento.tipo + evento.fecha + evento.animal) {
                 <div class="flex items-center gap-3 p-3 rounded-lg" [ngClass]="evento.tipo === 'PARTO_PROXIMO' ? 'bg-pink-500/10' : 'bg-cyan-500/10'">
                   <p-tag
                     [value]="evento.tipo === 'PARTO_PROXIMO' ? 'Parto' : 'Destete'"
                     [severity]="evento.tipo === 'PARTO_PROXIMO' ? 'warn' : 'info'" />
                   <span class="text-sm font-medium">{{ evento.animal || 'N/A' }}</span>
-                  <span class="text-sm text-muted-color ml-auto">{{ evento.fecha }}</span>
+                  @if (evento.vencido) {
+                    <p-tag [value]="'reproduction.overdue' | transloco" severity="danger" />
+                  }
+                  <span class="text-sm text-muted-color ml-auto">{{ evento.fecha | date:'dd/MM/yyyy' }}</span>
                 </div>
               }
             </div>
@@ -221,6 +229,8 @@ export class DashboardReproduccionComponent implements OnInit {
 
   data = signal<DashboardData | null>(null);
   loading = signal(false);
+  readonly noFarm = !this.farmContext.getSelectedFarm();
+  loadError = signal(false);
 
   ngOnInit(): void {
     this.loadDashboard();
@@ -230,11 +240,12 @@ export class DashboardReproduccionComponent implements OnInit {
     const farmId = this.farmContext.getSelectedFarm();
     if (!farmId) return;
     this.loading.set(true);
+    this.loadError.set(false);
     this.http.get<{data: DashboardData}>(`${this.apiUrl}/reproduccion/dashboard?cod_finca=${farmId}`)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => { this.data.set(res.data); this.loading.set(false); },
-        error: () => this.loading.set(false),
+        error: () => { this.loadError.set(true); this.loading.set(false); },
       });
   }
 }

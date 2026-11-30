@@ -21,6 +21,9 @@ import { BadgeModule } from 'primeng/badge';
 import { LucideAngularModule, RefreshCw, History, Check, Filter, Search, ChevronRight } from 'lucide-angular';
 
 import { AnimalStatusService } from '@core/services/animal-status.service';
+import { AppError } from '@core/errors/app-errors';
+import { FarmContextService } from '@core/services/farm-context.service';
+import { bulkStatusMessage, statusesForAnimals } from '@core/utils/status-utils';
 
 @Component({
   selector: 'app-estados',
@@ -50,6 +53,7 @@ import { AnimalStatusService } from '@core/services/animal-status.service';
 })
 export class EstadosComponent implements OnInit {
   private animalStatusService = inject(AnimalStatusService);
+  private farmContext = inject(FarmContextService);
   private messageService = inject(MessageService);
 
   // Lucide icons
@@ -112,7 +116,9 @@ export class EstadosComponent implements OnInit {
           this.fincas.set((data as any).data);
         }
         if (this.fincas().length > 0) {
-          this.selectedFarm.set(this.fincas()[0].cod_finca);
+          const active = this.farmContext.getSelectedFarm();
+          const farm = this.fincas().find(x => x.cod_finca === active) ?? this.fincas()[0];
+          this.selectedFarm.set(farm.cod_finca);
           this.loadAnimals();
         }
       },
@@ -202,7 +208,7 @@ export class EstadosComponent implements OnInit {
 
       this.animalStatusService.getStatusByType(this.selectedStatusType()!, sexo).subscribe({
         next: (response) => {
-          this.availableStatus.set(response.data);
+          this.availableStatus.set(statusesForAnimals(response.data, this.selectedAnimals()));
         }
       });
     } else {
@@ -240,8 +246,9 @@ export class EstadosComponent implements OnInit {
       return;
     }
 
+    if (this.savingEstado()) return;
     this.savingEstado.set(true);
-    const animalIds = this.selectedAnimals().map(a => a.id);
+    const animalIds = [...new Set<number>(this.selectedAnimals().map(a => a.id))];
 
     if (animalIds.length === 1) {
       this.animalStatusService.changeStatus({
@@ -262,6 +269,8 @@ export class EstadosComponent implements OnInit {
         },
         error: (error) => {
           this.savingEstado.set(false);
+          // errorInterceptor ya mostró el mensaje del API.
+          if (error instanceof AppError) return;
           this.messageService.add({
             severity: 'error',
             summary: 'Error',
@@ -278,16 +287,14 @@ export class EstadosComponent implements OnInit {
       }).subscribe({
         next: (response) => {
           this.savingEstado.set(false);
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Éxito',
-            detail: `Estado cambiado en ${response.data.exitosos} animales`
-          });
+          this.messageService.add(bulkStatusMessage(response.data));
           this.showChangeStatusDialog.set(false);
           this.loadAnimals();
         },
         error: (error) => {
           this.savingEstado.set(false);
+          // errorInterceptor ya mostró el mensaje del API.
+          if (error instanceof AppError) return;
           this.messageService.add({
             severity: 'error',
             summary: 'Error',

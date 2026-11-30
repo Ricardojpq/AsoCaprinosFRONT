@@ -90,7 +90,7 @@
           <td>{{ parto.finca?.nomb_finca || parto.cod_finca }}</td>
           <td>{{ parto.responsable?.nom_persona || '-' }}</td>
           <td>{{ parto.detalles?.length || 0 }}</td>
-          <td>{{ parto.statistics?.total_crias || 0 }}</td>
+          <td>{{ parto.estadisticas?.total_crias || 0 }}</td>
           <td>
             <p-button 
               pTooltip="Ver Detalles"
@@ -198,7 +198,9 @@
       <div>
         <label class="block text-sm font-medium text-muted-color mb-1">Fecha del Parto *</label>
         <p-datepicker 
-          [(ngModel)]="newParto.fecha"
+          [ngModel]="birthDate"
+          (ngModelChange)="onBirthDateTyped($event)"
+          [maxDate]="today"
           dateFormat="dd/mm/yy"
           [showIcon]="true"
           appendTo="body"
@@ -334,6 +336,7 @@
     <p-button 
       label="Registrar Parto" 
       [disabled]="!canRegisterBirth()"
+      [loading]="saving()"
       (onClick)="registerBirth()">
       <lucide-icon [img]="checkCircleIcon" size="16" class="mr-1"></lucide-icon>
     </p-button>
@@ -435,7 +438,7 @@
         <tr>
           <td class="font-medium">{{ hembra.hembra?.cod_animal || 'N/A' }}</td>
           <td>{{ hembra.hembra?.nomb_animal || 'N/A' }}</td>
-          <td>{{ hembra.hembra?.raza?.nombre || '-' }}</td>
+          <td>{{ hembra.hembra?.raza?.descripcion || '-' }}</td>
           <td>{{ hembra.fecha_parto_estimada | date:'dd/MM/yyyy' }}</td>
           <td>
             <p-button 
@@ -758,7 +761,9 @@
     <div>
       <label class="block text-sm font-medium text-muted-color mb-1">Fecha *</label>
       <p-datePicker 
-        [(ngModel)]="editParto.fecha"
+        [ngModel]="editBirthDate"
+        (ngModelChange)="setEditBirthDate($event)"
+        [maxDate]="today"
         dateFormat="dd/mm/yy"
         [showIcon]="true"
         appendTo="body"
@@ -778,7 +783,7 @@
   </div>
   <ng-template pTemplate="footer">
     <p-button label="Cancelar" [text]="true" (onClick)="showEditDialog.set(false)"></p-button>
-    <p-button label="Guardar" (onClick)="updateBirthLocal()"></p-button>
+    <p-button label="Guardar" [loading]="saving()" (onClick)="updateBirthLocal()"></p-button>
   </ng-template>
 </p-dialog>
 
@@ -837,7 +842,7 @@
 
   <ng-template pTemplate="footer">
     <p-button label="Cancelar" [text]="true" (onClick)="cancelEditDetalle()"></p-button>
-    <p-button label="Guardar" (onClick)="updateDetalle()"></p-button>
+    <p-button label="Guardar" [loading]="saving()" (onClick)="updateDetalle()"></p-button>
   </ng-template>
 </p-dialog>
 
@@ -908,6 +913,6 @@
 
   <ng-template pTemplate="footer">
     <p-button label="Cancelar" [text]="true" (onClick)="cancelEditCria()"></p-button>
-    <p-button label="Guardar" (onClick)="updateOffspringLocal()"></p-button>
+    <p-button label="Guardar" [loading]="saving()" (onClick)="updateOffspringLocal()"></p-button>
   </ng-template>
 </p-dialog>

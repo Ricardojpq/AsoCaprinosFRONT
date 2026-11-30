@@ -1,8 +1,11 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { finalize } from 'rxjs/operators';
 import { FormsModule } from '@angular/forms';
 import { ReproductionService } from '../../services/reproduction.service';
 import { FarmContextService } from '@core/services/farm-context.service';
+import { AppError } from '@core/errors/app-errors';
+import { formatDateLocal } from '@core/utils/date-utils';
 import { ControlLactancia, LactanciaEstadisticas } from '../../models';
 
 import { TableModule } from 'primeng/table';
@@ -59,6 +62,7 @@ export class Lactation implements OnInit {
   controls = signal<ControlLactancia[]>([]);
   statistics = signal<LactanciaEstadisticas | null>(null);
   loading = signal(false);
+  readonly saving = signal(false);
   totalRecords = signal(0);
   
   // Filtros
@@ -112,8 +116,8 @@ export class Lactation implements OnInit {
     // Aplicar filtros de búsqueda
     if (this.filterCria()) filters.cria = this.filterCria();
     if (this.filterMother()) filters.madre = this.filterMother();
-    if (this.filterStartDate()) filters.fecha_inicio = this.filterStartDate()?.toISOString().split('T')[0];
-    if (this.filterEndDate()) filters.fecha_fin = this.filterEndDate()?.toISOString().split('T')[0];
+    if (this.filterStartDate()) filters.fecha_inicio = formatDateLocal(this.filterStartDate()!);
+    if (this.filterEndDate()) filters.fecha_fin = formatDateLocal(this.filterEndDate()!);
     if (this.filterStatus()) filters.estado = this.filterStatus();
 
     this.reproductionService.getLactationControls(filters).subscribe({
@@ -126,7 +130,7 @@ export class Lactation implements OnInit {
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
-          detail: 'Error al cargar controls de lactancia'
+          detail: 'Error al cargar controles de lactancia'
         });
         this.loading.set(false);
       }
@@ -150,7 +154,9 @@ export class Lactation implements OnInit {
       header: 'Confirmar',
       icon: 'pi pi-question-circle',
       accept: () => {
-        this.reproductionService.startLactation(control.id).subscribe({
+        if (this.saving()) return;
+        this.saving.set(true);
+        this.reproductionService.startLactation(control.id).pipe(finalize(() => this.saving.set(false))).subscribe({
           next: () => {
             this.messageService.add({
               severity: 'success',
@@ -161,6 +167,8 @@ export class Lactation implements OnInit {
             this.LoadStatistics();
           },
           error: (error) => {
+            // errorInterceptor ya mostró el mensaje del API.
+            if (error instanceof AppError) return;
             this.messageService.add({
               severity: 'error',
               summary: 'Error',
@@ -182,7 +190,9 @@ export class Lactation implements OnInit {
     const control = this.selectedControl();
     if (!control) return;
 
-    this.reproductionService.registerWeaning(control.id, this.weaningWeight() || undefined).subscribe({
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.reproductionService.registerWeaning(control.id, this.weaningWeight() || undefined).pipe(finalize(() => this.saving.set(false))).subscribe({
       next: () => {
         this.messageService.add({
           severity: 'success',
@@ -194,6 +204,8 @@ export class Lactation implements OnInit {
         this.LoadStatistics();
       },
       error: (error) => {
+        // errorInterceptor ya mostró el mensaje del API.
+        if (error instanceof AppError) return;
         this.messageService.add({
           severity: 'error',
           summary: 'Error',

@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { EMPTY, Observable } from 'rxjs';
+import { expand, map, reduce } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
 import {
   TemporadaMonta,
@@ -41,11 +42,43 @@ export class ReproductionService {
   private apiUrl = `${environment.apiUrl}${environment.apiPrefix}/${environment.apiVersion}`;
 
   // =====================================================
+  // PAGINACIÓN
+  // =====================================================
+
+  /** Walks every page of a paginated endpoint and returns a single response with all the rows. */
+  private getAllPages<T>(url: string, params = new HttpParams()): Observable<ApiResponse<PaginatedResponse<T>>> {
+    const base = params.has('per_page') ? params : params.set('per_page', '100');
+    const getPage = (page: number) =>
+      this.http.get<ApiResponse<PaginatedResponse<T>>>(url, { params: base.set('page', page.toString()) });
+
+    return getPage(1).pipe(
+      expand(({ data }) => data?.current_page < data?.last_page ? getPage(data.current_page + 1) : EMPTY),
+      reduce((all, page) => ({ ...all, data: { ...all.data, data: [...all.data.data, ...page.data.data] } }))
+    );
+  }
+
+  private getAllRows<T>(url: string): Observable<ApiResponse<T[]>> {
+    return this.getAllPages<T>(url).pipe(map(response => ({ ...response, data: response.data.data })));
+  }
+
+  /** Same as getAllPages, for the diagnosis endpoints, whose rows come in `hembras`. */
+  private getAllDiagnosis(url: string, params: HttpParams): Observable<ApiResponse<DiagnosticoResponse>> {
+    const base = params.has('per_page') ? params : params.set('per_page', '100');
+    const getPage = (page: number) =>
+      this.http.get<ApiResponse<DiagnosticoResponse>>(url, { params: base.set('page', page.toString()) });
+
+    return getPage(1).pipe(
+      expand(({ data }) => data?.current_page < data?.last_page ? getPage(data.current_page + 1) : EMPTY),
+      reduce((all, page) => ({ ...all, data: { ...all.data, hembras: [...all.data.hembras, ...page.data.hembras] } }))
+    );
+  }
+
+  // =====================================================
   // FINCAS
   // =====================================================
 
   getFarms(): Observable<ApiResponse<any[]>> {
-    return this.http.get<ApiResponse<any[]>>(`${this.apiUrl}/fincas`);
+    return this.getAllRows<any>(`${this.apiUrl}/fincas`);
   }
 
   // =====================================================
@@ -114,7 +147,8 @@ export class ReproductionService {
     if (filters?.fecha_inicio) params = params.set('fecha_inicio', filters.fecha_inicio);
     if (filters?.fecha_fin) params = params.set('fecha_fin', filters.fecha_fin);
     if (filters?.per_page) params = params.set('per_page', filters.per_page.toString());
-    if (filters?.page) params = params.set('page', filters.page.toString());
+    if (!filters?.page) return this.getAllPages<TemporadaMonta>(`${this.apiUrl}/reproduccion/temporadas-monta`, params);
+    params = params.set('page', filters.page.toString());
     return this.http.get<ApiResponse<PaginatedResponse<TemporadaMonta>>>(`${this.apiUrl}/reproduccion/temporadas-monta`, { params });
   }
 
@@ -165,15 +199,20 @@ export class ReproductionService {
   // =====================================================
 
   getCorrales(codFinca: number): Observable<ApiResponse<any[]>> {
-    return this.http.get<ApiResponse<any[]>>(`${this.apiUrl}/corrales?cod_finca=${codFinca}`);
+    return this.http.get<ApiResponse<any[]>>(`${this.apiUrl}/corrales/finca/${codFinca}`);
+  }
+
+  /** All the corrals of a farm, inactive ones included. */
+  getAllCorrales(codFinca: number): Observable<ApiResponse<any[]>> {
+    return this.getAllRows<any>(`${this.apiUrl}/corrales?cod_finca=${codFinca}&incluir_inactivos=1`);
   }
 
   // =====================================================
-  // RAZAS (clasificadores)
+  // RAZAS
   // =====================================================
 
   getRazas(): Observable<ApiResponse<any[]>> {
-    return this.http.get<ApiResponse<any[]>>(`${this.apiUrl}/clasificadores/razas`);
+    return this.getAllRows<any>(`${this.apiUrl}/raza`);
   }
 
   // =====================================================
@@ -204,7 +243,8 @@ export class ReproductionService {
     if (filters?.fecha_inicio) params = params.set('fecha_inicio', filters.fecha_inicio);
     if (filters?.fecha_fin) params = params.set('fecha_fin', filters.fecha_fin);
     if (filters?.per_page) params = params.set('per_page', filters.per_page.toString());
-    if (filters?.page) params = params.set('page', filters.page.toString());
+    if (!filters?.page) return this.getAllPages<Parto>(`${this.apiUrl}/reproduccion/partos`, params);
+    params = params.set('page', filters.page.toString());
     return this.http.get<ApiResponse<PaginatedResponse<Parto>>>(`${this.apiUrl}/reproduccion/partos`, { params });
   }
 
@@ -234,7 +274,7 @@ export class ReproductionService {
   }
 
   getPersons(): Observable<ApiResponse<any[]>> {
-    return this.http.get<ApiResponse<any[]>>(`${this.apiUrl}/personas`);
+    return this.getAllRows<any>(`${this.apiUrl}/personas`);
   }
 
   createBirth(data: CreatePartoRequest): Observable<ApiResponse<Parto>> {
@@ -287,7 +327,8 @@ export class ReproductionService {
     if (filters?.fecha_inicio) params = params.set('fecha_inicio', filters.fecha_inicio);
     if (filters?.fecha_fin) params = params.set('fecha_fin', filters.fecha_fin);
     if (filters?.per_page) params = params.set('per_page', filters.per_page.toString());
-    if (filters?.page) params = params.set('page', filters.page.toString());
+    if (!filters?.page) return this.getAllPages<ControlLactancia>(`${this.apiUrl}/reproduccion/lactancia`, params);
+    params = params.set('page', filters.page.toString());
     return this.http.get<ApiResponse<PaginatedResponse<ControlLactancia>>>(`${this.apiUrl}/reproduccion/lactancia`, { params });
   }
 
@@ -351,7 +392,7 @@ export class ReproductionService {
   }
 
   getAnimalHistory(animalId: number, tipo?: string): Observable<ApiResponse<any>> {
-    let params = new HttpParams();
+    let params = new HttpParams().set('per_page', '100');
     if (tipo) params = params.set('tipo', tipo);
     return this.http.get<ApiResponse<any>>(`${this.apiUrl}/reproduccion/estados-animal/animal/${animalId}/historial`, { params });
   }
@@ -370,38 +411,38 @@ export class ReproductionService {
 
   getFemalesForDiagnosis(filters?: {
     cod_finca?: number;
+    temporada_id?: number;
     busqueda?: string;
     fecha_inicio?: string;
     fecha_fin?: string;
     per_page?: number;
-    page?: number;
   }): Observable<ApiResponse<DiagnosticoResponse>> {
     let params = new HttpParams();
     if (filters?.cod_finca) params = params.set('cod_finca', filters.cod_finca.toString());
+    if (filters?.temporada_id) params = params.set('temporada_id', filters.temporada_id.toString());
     if (filters?.busqueda) params = params.set('busqueda', filters.busqueda);
     if (filters?.fecha_inicio) params = params.set('fecha_inicio', filters.fecha_inicio);
     if (filters?.fecha_fin) params = params.set('fecha_fin', filters.fecha_fin);
     if (filters?.per_page) params = params.set('per_page', filters.per_page.toString());
-    if (filters?.page) params = params.set('page', filters.page.toString());
-    return this.http.get<ApiResponse<DiagnosticoResponse>>(`${this.apiUrl}/reproduccion/diagnostico-prenez`, { params });
+    return this.getAllDiagnosis(`${this.apiUrl}/reproduccion/diagnostico-prenez`, params);
   }
 
   getFemalesPendingDiagnosis(filters?: {
     cod_finca?: number;
+    temporada_id?: number;
     busqueda?: string;
     fecha_inicio?: string;
     fecha_fin?: string;
     per_page?: number;
-    page?: number;
   }): Observable<ApiResponse<DiagnosticoResponse>> {
     let params = new HttpParams();
     if (filters?.cod_finca) params = params.set('cod_finca', filters.cod_finca.toString());
+    if (filters?.temporada_id) params = params.set('temporada_id', filters.temporada_id.toString());
     if (filters?.busqueda) params = params.set('busqueda', filters.busqueda);
     if (filters?.fecha_inicio) params = params.set('fecha_inicio', filters.fecha_inicio);
     if (filters?.fecha_fin) params = params.set('fecha_fin', filters.fecha_fin);
     if (filters?.per_page) params = params.set('per_page', filters.per_page.toString());
-    if (filters?.page) params = params.set('page', filters.page.toString());
-    return this.http.get<ApiResponse<DiagnosticoResponse>>(`${this.apiUrl}/reproduccion/diagnostico-prenez/pendientes`, { params });
+    return this.getAllDiagnosis(`${this.apiUrl}/reproduccion/diagnostico-prenez/pendientes`, params);
   }
 
   registerPregnancyDiagnosis(data: { temporada_monta_hembra_id: number; resultado: 'PREÑADA' | 'VACIA' }): Observable<ApiResponse<TemporadaMontaHembra>> {

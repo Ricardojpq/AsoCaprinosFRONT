@@ -1,5 +1,7 @@
 import { Component, OnInit, inject, signal, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { finalize } from 'rxjs/operators';
+import { AppError } from '@core/errors/app-errors';
 import { FormsModule } from '@angular/forms';
 import { ReproductionService } from '../../services/reproduction.service';
 import { Parameter } from '../../models';
@@ -152,6 +154,8 @@ export class Configuracion implements OnInit {
     this.showDialog.set(true);
   }
 
+  readonly saving = signal(false);
+
   saveParameter(): void {
     const data = this.formData();
     
@@ -164,9 +168,12 @@ export class Configuracion implements OnInit {
       return;
     }
 
+    if (this.saving()) return;
+    this.saving.set(true);
+
     if (this.isEditing() && this.selectedParameter()) {
       // Actualizar
-      this.reproductionService.updateParameter(this.selectedParameter()!.id, data).subscribe({
+      this.reproductionService.updateParameter(this.selectedParameter()!.id, data).pipe(finalize(() => this.saving.set(false))).subscribe({
         next: () => {
           this.messageService.add({
             severity: 'success',
@@ -177,6 +184,8 @@ export class Configuracion implements OnInit {
           this.loadParameters();
         },
         error: (error) => {
+          // errorInterceptor ya mostró el mensaje del API.
+          if (error instanceof AppError) return;
           this.messageService.add({
             severity: 'error',
             summary: 'Error',
@@ -186,7 +195,7 @@ export class Configuracion implements OnInit {
       });
     } else {
       // Crear
-      this.reproductionService.createParameter(data).subscribe({
+      this.reproductionService.createParameter(data).pipe(finalize(() => this.saving.set(false))).subscribe({
         next: () => {
           this.messageService.add({
             severity: 'success',
@@ -197,6 +206,8 @@ export class Configuracion implements OnInit {
           this.loadParameters();
         },
         error: (error) => {
+          // errorInterceptor ya mostró el mensaje del API.
+          if (error instanceof AppError) return;
           this.messageService.add({
             severity: 'error',
             summary: 'Error',
@@ -225,6 +236,8 @@ export class Configuracion implements OnInit {
             this.loadParameters();
           },
           error: (error) => {
+            // errorInterceptor ya mostró el mensaje del API.
+            if (error instanceof AppError) return;
             this.messageService.add({
               severity: 'error',
               summary: 'Error',

@@ -1,4 +1,4 @@
-import { Component, DestroyRef, effect, input, output, OnInit, inject, computed } from '@angular/core';
+import { Component, DestroyRef, effect, input, output, OnInit, inject, computed, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -18,6 +18,7 @@ import { CatalogOptions } from '../../models/interfaces/catalog-options.interfac
 import { FincaDto } from '../../../farms/models/finca.dto';
 import { FarmsService } from '../../../farms/Services/farms-service';
 import { FarmContextService } from '../../../../core/services/farm-context.service';
+import { parseDateLocal } from '../../../../core/utils/date-utils';
 
 @Component({
   selector: 'app-animal-form',
@@ -58,6 +59,7 @@ export class AnimalFormComponent implements OnInit {
   readonly onSelectMadre = output<void>();
 
   animalForm!: FormGroup;
+  private readonly sexo = signal<string | null>('M');
   submitted = false;
 
   // Fincas seleccionadas (vendrán del componente padre)
@@ -126,6 +128,10 @@ export class AnimalFormComponent implements OnInit {
         }
       });
 
+    this.animalForm.get('sexo_animal')?.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(sexo => this.sexo.set(sexo));
+
     // El nombre de la finca criadora es obligatorio cuando se escriben las siglas de un criador externo.
     this.animalForm.get('criador_externo')?.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -146,7 +152,7 @@ export class AnimalFormComponent implements OnInit {
    */
   readonly filteredCorrales = computed(() => {
     const corrales = this.catalogOptions()?.corrales || [];
-    const sexo = this.animalForm?.get('sexo_animal')?.value;
+    const sexo = this.sexo();
     if (!sexo) return corrales;
     if (sexo === 'M') {
       return corrales.filter(c => c.tipo === 'MACHOS' || c.tipo === 'CRIAS' || c.tipo === 'GENERAL');
@@ -161,11 +167,11 @@ export class AnimalFormComponent implements OnInit {
     this.animalForm = this.fb.group({
       // === INFORMACIÓN BÁSICA ===
       cod_finca: [{ value: this.fincaContextService.getSelectedFarm(), disabled: true }, [Validators.required]],
-      cod_animal: ['', [Validators.required, Validators.maxLength(15)]],
+      cod_animal: ['', [Validators.required, Validators.maxLength(10)]],
       nomb_animal: ['', [Validators.required, Validators.maxLength(50)]],
       sexo_animal: ['M', [Validators.required]],
       fec_nacim: ['', [Validators.required]],
-      fec_ingreso: [''],
+      fec_ingreso: ['', [Validators.required]],
       estatus: ['A'],
       imagen: [''],
 
@@ -236,7 +242,7 @@ export class AnimalFormComponent implements OnInit {
       tipo_registro: ['', [Validators.maxLength(200)]],
       aretes: ['', [Validators.maxLength(200)]],
       reg_intl: ['', [Validators.maxLength(200)]],
-      observac: [''],
+      observac: ['', [Validators.maxLength(100)]],
 
       // === OTROS ===
       precio_con_igv: [0, [Validators.min(0)]],
@@ -270,6 +276,8 @@ export class AnimalFormComponent implements OnInit {
       cod_madre: animal.cod_madre,
       peso_actual: animal.peso_actual,
       peso_al_nacer: animal.peso_al_nacer,
+      peso_destete: animal.peso_destete,
+      fec_destete: this.formatDateForInput(animal.fec_destete),
       tatuaje: animal.tatuaje,
       tatuaje_oreja_izq: animal.tatuaje_oreja_izq,
       tatuaje_oreja_der: animal.tatuaje_oreja_der,
@@ -329,27 +337,10 @@ export class AnimalFormComponent implements OnInit {
   }
 
   /**
-   * Formatea una fecha para el input date
+   * Convierte la fecha del API (YYYY-MM-DD) al Date local que muestra p-datepicker
    */
-  private formatDateForInput(dateString: string | null | undefined): string {
-    if (!dateString) return '';
-    
-    // Si ya está en formato YYYY-MM-DD
-    if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
-      return dateString;
-    }
-    
-    // Intentar parsear y formatear
-    try {
-      const date = new Date(dateString);
-      if (!isNaN(date.getTime())) {
-        return date.toISOString().split('T')[0];
-      }
-    } catch (e) {
-      console.error('Error parsing date:', e);
-    }
-    
-    return '';
+  private formatDateForInput(dateString: string | null | undefined): Date | null {
+    return dateString && /^\d{4}-\d{2}-\d{2}/.test(dateString) ? parseDateLocal(dateString) : null;
   }
 
   /**
@@ -436,6 +427,12 @@ export class AnimalFormComponent implements OnInit {
     if (formValue.cod_finca_madre) dto.cod_finca_madre = formValue.cod_finca_madre;
     if (formValue.cod_madre) dto.cod_madre = formValue.cod_madre;
     if (formValue.cod_corral) dto.cod_corral = formValue.cod_corral;
+    if (formValue.tatuaje?.trim()) dto.tatuaje = formValue.tatuaje.trim();
+    if (formValue.observac?.trim()) dto.observac = formValue.observac.trim();
+    for (const field of ['peso_actual', 'peso_al_nacer', 'peso_destete']) {
+      if (formValue[field]) dto[field] = formValue[field];
+    }
+    if (formValue.fec_destete) dto.fec_destete = this.formatDateToString(formValue.fec_destete);
     if (formValue.origen) dto.origen = formValue.origen;
     if (formValue.cod_criador) {
       dto.cod_criador = formValue.cod_criador;
@@ -458,7 +455,8 @@ export class AnimalFormComponent implements OnInit {
    */
   private buildUpdateDto(formValue: any): AnimalUpdateDto {
     const createDto = this.buildCreateDto(formValue);
-    const { cod_finca, cod_animal, ...updateData } = createDto;
+    const { cod_finca, cod_animal, ...rest } = createDto;
+    const updateData: any = rest;
 
     // Van explícitos aunque estén vacíos: es la única forma de corregir o quitar el criador.
     const externalBreeder = formValue.cod_criador ? '' : formValue.criador_externo?.trim();
@@ -467,6 +465,13 @@ export class AnimalFormComponent implements OnInit {
     updateData.criador_externo = externalBreeder ? externalBreeder.toUpperCase() : null;
     updateData.nomb_criador_externo = externalBreeder ? formValue.nomb_criador_externo?.trim() || null : null;
     updateData.reg_intl = formValue.reg_intl?.trim() || null;
+    // Solo viaja lo que el usuario cambió; lo que vació va como null.
+    for (const field of ['cod_corral', 'tatuaje', 'observac', 'peso_actual', 'peso_al_nacer', 'peso_destete', 'fec_destete']) {
+      if (this.animalForm.get(field)?.dirty) updateData[field] ??= null;
+      else delete updateData[field];
+    }
+    // El sexo decide si el corral es compatible: si cambió, el API debe revalidarlo.
+    if (this.animalForm.get('sexo_animal')?.dirty) updateData.cod_corral = formValue.cod_corral || null;
 
     return updateData as AnimalUpdateDto;
   }

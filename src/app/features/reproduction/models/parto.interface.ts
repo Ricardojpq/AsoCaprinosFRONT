@@ -7,7 +7,7 @@ export interface Parto {
   finca?: any;
   responsable?: any;
   detalles?: PartoDetalle[];
-  statistics?: PartoEstadisticas;
+  estadisticas?: PartoEstadisticas;
   created_at?: string;
   updated_at?: string;
 }

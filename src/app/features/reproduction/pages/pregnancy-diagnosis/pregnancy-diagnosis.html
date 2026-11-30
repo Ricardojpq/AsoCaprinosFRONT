@@ -32,7 +32,7 @@
         <div>
           <p class="text-muted-color text-sm m-0">
             Pendientes (esperando 
-            <p-badge [value]="diasEsperaDiagnostico() + ' días'" severity="info" class="ml-1" pTooltip="Editable in Settings" tooltipPosition="top"></p-badge>
+            <p-badge [value]="diasEsperaDiagnostico() + ' días'" severity="info" class="ml-1" [pTooltip]="'reproduction.editableInSettings' | transloco" tooltipPosition="top"></p-badge>
             )
           </p>
           <p class="text-2xl font-bold text-yellow-600 m-0">{{ hembrasPendientes().length }}</p>
@@ -176,7 +176,8 @@
             <td>
               <p-checkbox
                 [binary]="true"
-                [(ngModel)]="hembra.selected">
+                [ngModel]="hembra.selected"
+                (ngModelChange)="toggleSeleccion(hembra, $event)">
               </p-checkbox>
             </td>
             <td>

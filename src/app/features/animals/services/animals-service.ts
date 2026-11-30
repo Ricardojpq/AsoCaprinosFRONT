@@ -6,6 +6,7 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import { ApiAnimals } from '@core/infrastructure/Apis/api-animals';
 import { environment } from '@environments/environment';
 import { LaravelApiResponse, LaravelSingleItemResponse, LaravelPaginationResponse } from '../../../core/models/DTOs';
+import { AppError } from '@core/errors/app-errors';
 import { AuthService } from '@features/auth/services/auth.service';
 import { FarmContextService } from '@core/services/farm-context.service';
 import { AnimalCreateDto } from '@features/animals/models/DTOs/animal-create';
@@ -43,7 +44,10 @@ export class AnimalsService {
 
   constructor(private httpClient: HttpClient) {}
 
-  private handleError(error: HttpErrorResponse) {
+  private handleError(error: HttpErrorResponse | AppError) {
+    // El errorInterceptor ya entregó el AppError con el mensaje del API.
+    if (error instanceof AppError) return throwError(() => error);
+
     console.error('AnimalsService error:', error);
     let errorMessage = 'Error desconocido';
     let errorDetails: any = null;

@@ -9,6 +9,9 @@ export interface TemporadaMonta {
   corral_id?: number;
   corral_destino_hembras_id?: number;
   corral_destino_macho_id?: number;
+  corral?: { id: number; nombre: string } | null;
+  corral_destino_hembras?: { id: number; nombre: string } | null;
+  corral_destino_macho?: { id: number; nombre: string } | null;
   observaciones?: string;
   finca?: any;
   macho?: any;

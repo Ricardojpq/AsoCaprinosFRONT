@@ -65,7 +65,7 @@
         [totalRecords]="totalRecords()"
         [loading]="loading()"
         [rowHover]="true"
-        currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} seasons"
+        [currentPageReportTemplate]="'reproduction.seasonsReport' | transloco"
         [showCurrentPageReport]="true"
         styleClass="p-datatable-striped">
         <ng-template pTemplate="caption">
@@ -90,8 +90,8 @@
             <td>{{ temporada.id }}</td>
             <td>{{ temporada.finca?.nomb_finca || temporada.cod_finca }}</td>
             <td>{{ temporada.macho?.nomb_animal || temporada.macho?.cod_animal }}</td>
-            <td>{{ temporada.fecha_inicio | date:'dd/MM/yyyy' }}</td>
-            <td>{{ temporada.fecha_fin ? (temporada.fecha_fin | date:'dd/MM/yyyy') : '-' }}</td>
+            <td>{{ temporada.fecha_inicio?.slice(0, 10) | date:'dd/MM/yyyy' }}</td>
+            <td>{{ temporada.fecha_fin ? (temporada.fecha_fin.slice(0, 10) | date:'dd/MM/yyyy') : '-' }}</td>
             <td>
               <p-tag [value]="temporada.estado" [severity]="getStatusSeverity(temporada.estado)"></p-tag>
             </td>
@@ -155,7 +155,7 @@
         <ng-template pTemplate="emptymessage">
           <tr>
             <td colspan="8" class="text-center p-4 text-muted-color">
-              No se encontraron seasons de monta
+              {{ 'reproduction.noSeasons' | transloco }}
             </td>
           </tr>
         </ng-template>
@@ -221,7 +221,8 @@
       <div>
         <label class="block text-sm font-medium text-muted-color mb-1">Fecha de Inicio *</label>
         <p-datepicker 
-          [(ngModel)]="newSeason.fecha_inicio"
+          [ngModel]="seasonStartDate"
+          (ngModelChange)="setSeasonStartDate($event)"
           dateFormat="dd/mm/yy"
           [showIcon]="true"
           [minDate]="minDate"
@@ -245,17 +246,22 @@
 
       <!-- Corral -->
       <div>
-        <label class="block text-sm font-medium text-muted-color mb-1">Corral</label>
+        <label class="block text-sm font-medium text-muted-color mb-1">Corral{{ corralRequired ? ' *' : '' }}</label>
         <p-select 
           [options]="corrales()"
           [(ngModel)]="newSeason.corral_id"
           optionLabel="nombre"
           optionValue="id"
-          placeholder="Seleccione corral (opcional)"
+          [placeholder]="(corralRequired ? 'reproduction.selectCorral' : 'reproduction.selectCorralOptional') | transloco"
           [loading]="loadingCorrales()"
           [showClear]="true"
           class="w-full">
         </p-select>
+        @if (corralRequired && !newSeason.corral_id) {
+          <small class="field-error">{{ 'reproduction.corralRequired' | transloco }}</small>
+        } @else if (maleWithoutCorral) {
+          <small class="field-help">{{ 'reproduction.maleWithoutCorral' | transloco }}</small>
+        }
       </div>
 
       <!-- Observaciones -->
@@ -330,7 +336,7 @@
           [options]="razas()"
           [(ngModel)]="filterRaza"
           optionLabel="descripcion"
-          optionValue="id"
+          optionValue="cod_raza"
           placeholder="Raza"
           [showClear]="true"
           styleClass="w-40">
@@ -409,7 +415,8 @@
         <p-button 
           label="Crear Temporada" 
           (onClick)="createSeason()"
-          [disabled]="!selectedMacho() || !newSeason.fecha_inicio || selectedFemales().length === 0">
+          [loading]="mutating()"
+          [disabled]="!selectedMacho() || !newSeason.fecha_inicio || selectedFemales().length === 0 || (corralRequired && !newSeason.corral_id)">
         </p-button>
       </div>
     </div>
@@ -561,7 +568,6 @@
             <th>Código</th>
             <th>Nombre</th>
             <th>Raza</th>
-            <th>Etapa</th>
             <th>Edad</th>
             <th>Peso</th>
             <th>Estado Rep.</th>
@@ -575,7 +581,6 @@
             <td>{{ hembra.cod_animal }}</td>
             <td class="font-semibold">{{ hembra.nomb_animal || '-' }}</td>
             <td>{{ hembra.raza?.descripcion || '-' }}</td>
-            <td>{{ hembra.etapa_evolutiva || '-' }}</td>
             <td>{{ calculateAge(hembra.fec_nacim) }}</td>
             <td>{{ hembra.peso_actual || '-' }} kg</td>
             <td>
@@ -598,6 +603,7 @@
       label="Agregar Hembras"
       styleClass="p-button-pink"
       (onClick)="addFemales()"
+      [loading]="mutating()"
       [disabled]="selectedFemales().length === 0">
       <lucide-icon [img]="plusIcon" size="16" class="mr-2"></lucide-icon>
     </p-button>
@@ -629,6 +635,22 @@
           </div>
         </div>
       </div>
+
+      <!-- Corrales de la temporada -->
+      @if (selectedSeason()!.modalidad_corral) {
+        <div class="mb-6 grid grid-cols-2 gap-2 text-sm">
+          <span class="text-muted-color">{{ 'reproduction.modality' | transloco }}</span>
+          <span class="font-semibold">{{ 'reproduction.modalities.' + selectedSeason()!.modalidad_corral | transloco }}</span>
+          <span class="text-muted-color">{{ 'reproduction.seasonCorral' | transloco }}</span>
+          <span class="font-semibold">{{ selectedSeason()!.corral?.nombre || '-' }}</span>
+          @if (selectedSeason()!.estado !== 'ACTIVA') {
+            <span class="text-muted-color">{{ 'reproduction.femalesDestination' | transloco }}</span>
+            <span class="font-semibold">{{ selectedSeason()!.corral_destino_hembras?.nombre || '-' }}</span>
+            <span class="text-muted-color">{{ 'reproduction.maleDestination' | transloco }}</span>
+            <span class="font-semibold">{{ selectedSeason()!.corral_destino_macho?.nombre || '-' }}</span>
+          }
+        </div>
+      }
 
       <!-- Lista de Hembras Asignadas -->
       <div>
@@ -690,6 +712,10 @@
           <div class="p-4 bg-surface-200 dark:bg-surface-700 rounded-lg text-center">
             <p class="text-2xl font-bold text-color">{{ getSummaryResults().vacias }}</p>
             <p class="text-sm text-muted-color">Vacías</p>
+          </div>
+          <div class="p-4 bg-surface-200 dark:bg-surface-700 rounded-lg text-center">
+            <p class="text-2xl font-bold text-color">{{ getSummaryResults().abortos }}</p>
+            <p class="text-sm text-muted-color">{{ 'reproduction.kpis.abortions' | transloco }}</p>
           </div>
           <div class="p-4 bg-yellow-500/15 rounded-lg text-center">
             <p class="text-2xl font-bold text-yellow-700 dark:text-yellow-300">{{ getSummaryResults().enMonta }}</p>
@@ -776,19 +802,19 @@
       </div>
 
       <!-- Resultado de búsqueda -->
-      @if (femaleFound()) {
+      @for (found of femalesFound(); track found.season.id + '-' + found.hembra?.id) {
         <div class="border rounded-lg overflow-hidden">
           <!-- Info de la hembra -->
           <div class="p-4 bg-pink-500/10 border-b">
             <h5 class="font-semibold text-pink-700 dark:text-pink-300 mb-2">Hembra Encontrada</h5>
             <div class="flex items-center gap-4">
               <div class="flex-1">
-                <p class="text-lg font-bold">{{ femaleFound().hembra?.nomb_animal || femaleFound().hembra?.cod_animal }}</p>
-                <p class="text-sm text-muted-color">Código: {{ femaleFound().hembra?.cod_animal }}</p>
+                <p class="text-lg font-bold">{{ found.hembra?.nomb_animal || found.hembra?.cod_animal }}</p>
+                <p class="text-sm text-muted-color">Código: {{ found.hembra?.cod_animal }}</p>
               </div>
               <p-tag 
-                [value]="femaleFound().estadoReproduction" 
-                [severity]="getReproductionStatusSeverity(femaleFound().estadoReproduction)">
+                [value]="found.estadoReproduction" 
+                [severity]="getReproductionStatusSeverity(found.estadoReproduction)">
               </p-tag>
             </div>
           </div>
@@ -798,18 +824,19 @@
             <h5 class="font-semibold text-blue-700 dark:text-blue-300 mb-2">Asignada al Macho</h5>
             <div class="flex items-center gap-4">
               <div class="flex-1">
-                <p class="text-lg font-bold text-blue-700 dark:text-blue-300">{{ femaleFound().macho?.nomb_animal || femaleFound().macho?.cod_animal }}</p>
-                <p class="text-sm text-muted-color">Código: {{ femaleFound().macho?.cod_animal }}</p>
-                <p class="text-sm text-muted-color">Temporada #{{ femaleFound().temporada?.id }}</p>
+                <p class="text-lg font-bold text-blue-700 dark:text-blue-300">{{ found.macho?.nomb_animal || found.macho?.cod_animal }}</p>
+                <p class="text-sm text-muted-color">Código: {{ found.macho?.cod_animal }}</p>
+                <p class="text-sm text-muted-color">Temporada #{{ found.season?.id }}</p>
               </div>
               <div class="text-right">
                 <p class="text-sm text-muted-color">Fecha de Monta</p>
-                <p class="font-semibold">{{ femaleFound().fechaMonta | date:'dd/MM/yyyy' }}</p>
+                <p class="font-semibold">{{ found.fechaMonta | date:'dd/MM/yyyy' }}</p>
               </div>
             </div>
           </div>
         </div>
-      } @else if (searchFemaleTerm && !loadingSearch()) {
+      }
+      @if (femalesFound().length === 0 && searchFemaleTerm && !loadingSearch()) {
         <div class="text-center p-6 bg-surface-50 dark:bg-surface-800 rounded-lg">
           <p class="text-muted-color">Ingrese el nombre o código de una hembra y presione buscar</p>
         </div>
@@ -826,13 +853,13 @@
   [(visible)]="showEndSeasonDialog" 
   [modal]="true"
   [style]="{width: '500px'}"
-  header="Finalizar Temporada de Monta"
+  [header]="(cancellingSeason() ? 'reproduction.cancelSeason' : 'reproduction.endSeason') | transloco"
   [closable]="true">
   
   <ng-template pTemplate="content">
     <div class="flex flex-col gap-4">
       <p class="text-color">
-        Seleccione los corrales destino para reubicar a los animales al finalizar la temporada.
+        {{ (cancellingSeason() ? 'reproduction.cancelSeasonHint' : 'reproduction.endSeasonHint') | transloco }}
       </p>
 
       <div>
@@ -866,9 +893,10 @@
   <ng-template pTemplate="footer">
     <p-button label="Cancelar" [text]="true" (onClick)="showEndSeasonDialog.set(false)"></p-button>
     <p-button 
-      label="Confirmar Finalización" 
-      severity="success"
-      (onClick)="confirmEndSeason()">
+      [label]="(cancellingSeason() ? 'reproduction.confirmCancelSeason' : 'reproduction.confirmEndSeason') | transloco"
+      [severity]="cancellingSeason() ? 'danger' : 'success'"
+      [loading]="mutating()"
+      (onClick)="cancellingSeason() ? confirmCancelSeason() : confirmEndSeason()">
     </p-button>
   </ng-template>
 </p-dialog>

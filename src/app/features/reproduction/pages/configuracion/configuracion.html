@@ -187,6 +187,7 @@
     <p-button 
       [label]="isEditing() ? 'Actualizar' : 'Crear'"
       icon="pi pi-check"
+      [loading]="saving()"
       (click)="saveParameter()" />
   </ng-template>
 </p-dialog>

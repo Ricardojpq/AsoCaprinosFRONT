@@ -1,9 +1,13 @@
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
+import { finalize } from 'rxjs/operators';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { ReproductionService } from '@features/reproduction/services/reproduction.service';
 import { FarmContextService } from '@core/services/farm-context.service';
+import { AppError } from '@core/errors/app-errors';
 import { environment } from '../../../../../environments/environment';
 
 import { TableModule } from 'primeng/table';
@@ -11,6 +15,7 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
+import { CheckboxModule } from 'primeng/checkbox';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { TagModule } from 'primeng/tag';
@@ -18,13 +23,18 @@ import { ToolbarModule } from 'primeng/toolbar';
 import { TooltipModule } from 'primeng/tooltip';
 import { TextareaModule } from 'primeng/textarea';
 import { MessageService, ConfirmationService } from 'primeng/api';
-import { LucideAngularModule, Plus, Search, Pencil, Trash2 } from 'lucide-angular';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { LucideAngularModule, Plus, Search, Pencil, Trash2, RotateCcw } from 'lucide-angular';
+
+const CORRAL_TYPES = ['HEMBRAS', 'MACHOS', 'CRIAS', 'GENERAL', 'MIXTO_TEMPORADA'] as const;
+type CorralType = (typeof CORRAL_TYPES)[number];
 
 interface Corral {
   id: number;
   cod_finca: number;
   nombre: string;
-  descripcion?: string;
+  tipo?: CorralType;
+  observaciones?: string | null;
   capacidad?: number;
   is_active?: boolean;
   finca?: any;
@@ -46,12 +56,14 @@ interface ApiResponse<T> {
     DialogModule,
     InputTextModule,
     SelectModule,
+    CheckboxModule,
     ToastModule,
     ConfirmDialogModule,
     TagModule,
     ToolbarModule,
     TooltipModule,
     TextareaModule,
+    TranslocoPipe,
     LucideAngularModule,
   ],
   providers: [MessageService, ConfirmationService],
@@ -68,6 +80,11 @@ interface ApiResponse<T> {
         <p-button label="Nuevo Corral" icon="pi pi-plus" (onClick)="openCreateDialog()"></p-button>
       </div>
 
+      <div class="flex items-center gap-2 mb-4">
+        <p-checkbox inputId="show-inactive" [binary]="true" [(ngModel)]="showInactive" (onChange)="loadCorrales()"></p-checkbox>
+        <label for="show-inactive" class="text-sm text-muted-color">{{ 'corral.showInactive' | transloco }}</label>
+      </div>
+
       <p-table
         [value]="corrales()"
         [loading]="loading()"
@@ -79,7 +96,8 @@ interface ApiResponse<T> {
           <tr>
             <th>ID</th>
             <th>Nombre</th>
-            <th>Descripción</th>
+            <th>{{ 'corral.type' | transloco }}</th>
+            <th>{{ 'corral.observations' | transloco }}</th>
             <th>Capacidad</th>
             <th>Estado</th>
             <th>Acciones</th>
@@ -89,7 +107,8 @@ interface ApiResponse<T> {
           <tr>
             <td>{{ corral.id }}</td>
             <td class="font-semibold">{{ corral.nombre }}</td>
-            <td>{{ corral.descripcion || '-' }}</td>
+            <td>{{ 'corral.types.' + (corral.tipo || 'GENERAL') | transloco }}</td>
+            <td>{{ corral.observaciones || '-' }}</td>
             <td>{{ corral.capacidad || '-' }}</td>
             <td>
               <p-tag
@@ -99,6 +118,17 @@ interface ApiResponse<T> {
             </td>
             <td>
               <div class="flex gap-1">
+                @if (corral.is_active === false) {
+                  <p-button
+                    [rounded]="true"
+                    [text]="true"
+                    severity="success"
+                    [pTooltip]="'corral.reactivate' | transloco"
+                    [loading]="saving()"
+                    (onClick)="reactivate(corral)">
+                    <lucide-icon [img]="reactivateIcon" size="16"></lucide-icon>
+                  </p-button>
+                }
                 <p-button [rounded]="true" [text]="true" pTooltip="Editar" (onClick)="openEditDialog(corral)">
                   <lucide-icon [img]="pencilIcon" size="16"></lucide-icon>
                 </p-button>
@@ -110,7 +140,7 @@ interface ApiResponse<T> {
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
-          <tr><td colspan="6" class="text-center text-muted-color">No hay corrales registrados</td></tr>
+          <tr><td colspan="7" class="text-center text-muted-color">No hay corrales registrados</td></tr>
         </ng-template>
       </p-table>
     </div>
@@ -129,8 +159,15 @@ interface ApiResponse<T> {
             <input type="text" pInputText [(ngModel)]="form.nombre" placeholder="Nombre del corral" class="w-full">
           </div>
           <div>
-            <label class="block text-sm font-medium text-muted-color mb-1">Descripción</label>
-            <textarea pTextarea [(ngModel)]="form.descripcion" rows="2" placeholder="Descripción opcional" class="w-full"></textarea>
+            <label for="corral-type" class="block text-sm font-medium text-muted-color mb-1">{{ 'corral.type' | transloco }} *</label>
+            <p-select inputId="corral-type" [options]="corralTypes" [(ngModel)]="form.tipo" appendTo="body" class="w-full">
+              <ng-template pTemplate="selectedItem" let-tipo>{{ 'corral.types.' + tipo | transloco }}</ng-template>
+              <ng-template pTemplate="item" let-tipo>{{ 'corral.types.' + tipo | transloco }}</ng-template>
+            </p-select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-muted-color mb-1">{{ 'corral.observations' | transloco }}</label>
+            <textarea pTextarea [(ngModel)]="form.observaciones" rows="2" [placeholder]="'corral.observationsPlaceholder' | transloco" class="w-full"></textarea>
           </div>
           <div>
             <label class="block text-sm font-medium text-muted-color mb-1">Capacidad</label>
@@ -140,13 +177,14 @@ interface ApiResponse<T> {
       </ng-template>
       <ng-template pTemplate="footer">
         <p-button label="Cancelar" [text]="true" (onClick)="showDialog.set(false)"></p-button>
-        <p-button label="Guardar" (onClick)="save()" [disabled]="!form.nombre.trim()"></p-button>
+        <p-button label="Guardar" [loading]="saving()" (onClick)="save()" [disabled]="!form.nombre.trim()"></p-button>
       </ng-template>
     </p-dialog>
   `,
 })
 export class CorralManagement implements OnInit {
   private http = inject(HttpClient);
+  private reproductionService = inject(ReproductionService);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
   private farmContext = inject(FarmContextService);
@@ -158,13 +196,18 @@ export class CorralManagement implements OnInit {
   readonly searchIcon = Search;
   readonly pencilIcon = Pencil;
   readonly trashIcon = Trash2;
+  readonly reactivateIcon = RotateCcw;
 
   corrales = signal<Corral[]>([]);
   loading = signal(false);
+  readonly saving = signal(false);
   showDialog = signal(false);
+  showInactive = signal(false);
   editingCorral = signal<Corral | null>(null);
 
-  form = { nombre: '', descripcion: '', capacidad: undefined as number | undefined };
+  readonly corralTypes = [...CORRAL_TYPES];
+
+  form = { nombre: '', tipo: 'GENERAL' as CorralType, observaciones: '', capacidad: undefined as number | undefined };
 
   ngOnInit(): void {
     this.loadCorrales();
@@ -181,7 +224,10 @@ export class CorralManagement implements OnInit {
       return;
     }
     this.loading.set(true);
-    this.http.get<ApiResponse<Corral[]>>(`${this.apiUrl}/corrales?cod_finca=${farmId}`)
+    const request: Observable<ApiResponse<Corral[]>> = this.showInactive()
+      ? this.reproductionService.getAllCorrales(farmId)
+      : this.reproductionService.getCorrales(farmId);
+    request
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
@@ -194,7 +240,7 @@ export class CorralManagement implements OnInit {
 
   openCreateDialog(): void {
     this.editingCorral.set(null);
-    this.form = { nombre: '', descripcion: '', capacidad: undefined };
+    this.form = { nombre: '', tipo: 'GENERAL', observaciones: '', capacidad: undefined };
     this.showDialog.set(true);
   }
 
@@ -202,7 +248,8 @@ export class CorralManagement implements OnInit {
     this.editingCorral.set(corral);
     this.form = {
       nombre: corral.nombre,
-      descripcion: corral.descripcion || '',
+      tipo: corral.tipo || 'GENERAL',
+      observaciones: corral.observaciones || '',
       capacidad: corral.capacidad,
     };
     this.showDialog.set(true);
@@ -212,11 +259,15 @@ export class CorralManagement implements OnInit {
     const farmId = this.selectedFarm;
     if (!farmId || !this.form.nombre.trim()) return;
 
+    if (this.saving()) return;
+    this.saving.set(true);
+
     const body = {
       cod_finca: farmId,
       nombre: this.form.nombre.trim(),
-      descripcion: this.form.descripcion.trim() || undefined,
-      capacidad: this.form.capacidad || undefined,
+      tipo: this.form.tipo,
+      observaciones: this.form.observaciones.trim() || null,
+      capacidad: this.form.capacidad ?? null,
     };
 
     const editing = this.editingCorral();
@@ -224,16 +275,36 @@ export class CorralManagement implements OnInit {
       ? this.http.put<ApiResponse<Corral>>(`${this.apiUrl}/corrales/${editing.id}`, body)
       : this.http.post<ApiResponse<Corral>>(`${this.apiUrl}/corrales`, body);
 
-    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    request.pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.saving.set(false))).subscribe({
       next: () => {
         this.messageService.add({ severity: 'success', summary: 'Éxito', detail: editing ? 'Corral actualizado' : 'Corral creado' });
         this.showDialog.set(false);
         this.loadCorrales();
       },
       error: (err) => {
+        // errorInterceptor ya mostró el mensaje del API.
+        if (err instanceof AppError) return;
         this.messageService.add({ severity: 'error', summary: 'Error', detail: err.error?.message || 'Error al guardar' });
       },
     });
+  }
+
+  reactivate(corral: Corral): void {
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.http.put<ApiResponse<Corral>>(`${this.apiUrl}/corrales/${corral.id}`, { is_active: true })
+      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: () => {
+          this.messageService.add({ severity: 'success', summary: 'Éxito', detail: 'Corral reactivado' });
+          this.loadCorrales();
+        },
+        error: (err) => {
+          // errorInterceptor ya mostró el mensaje del API.
+          if (err instanceof AppError) return;
+          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'Error al reactivar' });
+        },
+      });
   }
 
   confirmDelete(corral: Corral): void {
@@ -250,6 +321,8 @@ export class CorralManagement implements OnInit {
               this.loadCorrales();
             },
             error: (err) => {
+              // errorInterceptor ya mostró el mensaje del API.
+              if (err instanceof AppError) return;
               this.messageService.add({ severity: 'error', summary: 'Error', detail: err.error?.message || 'Error al eliminar' });
             },
           });

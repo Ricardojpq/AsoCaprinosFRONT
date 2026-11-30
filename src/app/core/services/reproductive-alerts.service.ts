@@ -53,25 +53,27 @@ export class ReproductiveAlertsService {
         const data = res.data;
         const alerts: ReproductiveAlert[] = [];
 
-        const partosProximos = (data?.proximos_eventos as any[])?.filter(e => e.tipo === 'PARTO_PROXIMO').length ?? 0;
+        const partosProximos: number = data?.proximos_eventos_total?.partos
+          ?? (data?.proximos_eventos as any[])?.filter(e => e.tipo === 'PARTO_PROXIMO').length ?? 0;
         if (partosProximos > 0) {
           alerts.push({
             tipo: 'PARTO_PROXIMO',
-            mensaje: `${partosProximos} parto${partosProximos > 1 ? 's' : ''} en los próximos 15 días`,
+            mensaje: `${partosProximos} parto${partosProximos > 1 ? 's' : ''} próximo${partosProximos > 1 ? 's' : ''} o vencido${partosProximos > 1 ? 's' : ''}`,
             count: partosProximos,
             severity: 'warn',
-            ruta: '/reproduccion/partos',
+            ruta: '/Reproduction/partos',
           });
         }
 
-        const destetesProximos = (data?.proximos_eventos as any[])?.filter(e => e.tipo === 'DESTETE_PROXIMO').length ?? 0;
+        const destetesProximos: number = data?.proximos_eventos_total?.destetes
+          ?? (data?.proximos_eventos as any[])?.filter(e => e.tipo === 'DESTETE_PROXIMO').length ?? 0;
         if (destetesProximos > 0) {
           alerts.push({
             tipo: 'DESTETE_PROXIMO',
             mensaje: `${destetesProximos} cría${destetesProximos > 1 ? 's' : ''} próxima${destetesProximos > 1 ? 's' : ''} a destete`,
             count: destetesProximos,
             severity: 'info',
-            ruta: '/reproduccion/lactancia',
+            ruta: '/Reproduction/lactancia',
           });
         }
 
@@ -82,7 +84,7 @@ export class ReproductiveAlertsService {
             mensaje: `${sinTatuar} cría${sinTatuar > 1 ? 's' : ''} pendiente${sinTatuar > 1 ? 's' : ''} de tatuar`,
             count: sinTatuar,
             severity: 'info',
-            ruta: '/reproduccion/tatuar-crias',
+            ruta: '/Reproduction/tatuar-crias',
           });
         }
 

@@ -1,7 +1,11 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { finalize } from 'rxjs/operators';
 import { FormsModule } from '@angular/forms';
 import { ReproductionService } from '../../services/reproduction.service';
+import { AppError } from '@core/errors/app-errors';
+import { FarmContextService } from '@core/services/farm-context.service';
+import { bulkStatusMessage, statusesForAnimals } from '@core/utils/status-utils';
 
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
@@ -47,6 +51,7 @@ import { LucideAngularModule, RefreshCw, History, Check, Filter } from 'lucide-a
 })
 export class AnimalStatus implements OnInit {
   private reproductionService = inject(ReproductionService);
+  private farmContext = inject(FarmContextService);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
 
@@ -62,6 +67,7 @@ export class AnimalStatus implements OnInit {
   availableStatus = signal<any[]>([]);
   farms = signal<any[]>([]);
   loading = signal(false);
+  saving = signal(false);
 
   // Filters
   selectedFarm = signal<number | null>(null);
@@ -102,7 +108,9 @@ export class AnimalStatus implements OnInit {
           this.farms.set((data as any).data);
         }
         if (this.farms().length > 0) {
-          this.selectedFarm.set(this.farms()[0].cod_finca);
+          const active = this.farmContext.getSelectedFarm();
+          const farm = this.farms().find(x => x.cod_finca === active) ?? this.farms()[0];
+          this.selectedFarm.set(farm.cod_finca);
           this.loadAnimals();
         }
       },
@@ -162,7 +170,7 @@ export class AnimalStatus implements OnInit {
     if (this.selectedStatusType()) {
       this.reproductionService.getStatusByType(this.selectedStatusType()!).subscribe({
         next: (response) => {
-          this.availableStatus.set(response.data);
+          this.availableStatus.set(statusesForAnimals(response.data, this.selectedAnimals()));
         }
       });
     } else {
@@ -200,7 +208,9 @@ export class AnimalStatus implements OnInit {
       return;
     }
 
-    const animalIds = this.selectedAnimals().map(a => a.id);
+    if (this.saving()) return;
+    this.saving.set(true);
+    const animalIds = [...new Set<number>(this.selectedAnimals().map(a => a.id))];
 
     if (animalIds.length === 1) {
       this.reproductionService.changeAnimalStatus({
@@ -208,7 +218,7 @@ export class AnimalStatus implements OnInit {
         tipo_estado: this.selectedStatusType()!,
         nuevo_estado: this.selectedNewStatus()!,
         observaciones: this.observaciones || undefined
-      }).subscribe({
+      }).pipe(finalize(() => this.saving.set(false))).subscribe({
         next: () => {
           this.messageService.add({
             severity: 'success',
@@ -219,6 +229,8 @@ export class AnimalStatus implements OnInit {
           this.loadAnimals();
         },
         error: (error) => {
+          // errorInterceptor ya mostró el mensaje del API.
+          if (error instanceof AppError) return;
           this.messageService.add({
             severity: 'error',
             summary: 'Error',
@@ -232,17 +244,15 @@ export class AnimalStatus implements OnInit {
         tipo_estado: this.selectedStatusType()!,
         nuevo_estado: this.selectedNewStatus()!,
         observaciones: this.observaciones || undefined
-      }).subscribe({
+      }).pipe(finalize(() => this.saving.set(false))).subscribe({
         next: (response) => {
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Éxito',
-            detail: `Estado cambiado en ${response.data.exitosos} animales`
-          });
+          this.messageService.add(bulkStatusMessage(response.data));
           this.showChangeStatusDialog.set(false);
           this.loadAnimals();
         },
         error: (error) => {
+          // errorInterceptor ya mostró el mensaje del API.
+          if (error instanceof AppError) return;
           this.messageService.add({
             severity: 'error',
             summary: 'Error',

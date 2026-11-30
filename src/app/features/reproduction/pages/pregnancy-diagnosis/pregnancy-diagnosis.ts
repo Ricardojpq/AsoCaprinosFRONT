@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { FarmContextService } from '@core/services/farm-context.service';
+import { AppError } from '@core/errors/app-errors';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
@@ -58,6 +60,7 @@ interface Finca {
     InputTextModule,
     InputNumberModule,
     DatePickerModule,
+    TranslocoPipe,
     LucideAngularModule
   ],
   providers: [MessageService, ConfirmationService],
@@ -140,6 +143,7 @@ export class DiagnosticoPrenezComponent implements OnInit {
     this.filterBusqueda = '';
     this.filterStartDate = null;
     this.filterEndDate = null;
+    this.filterTemporada.set(null);
     this.loadData();
   }
 
@@ -170,7 +174,7 @@ export class DiagnosticoPrenezComponent implements OnInit {
   loadTemporadasFinalizadas(): void {
     const farmId = this.selectedFarm;
     if (!farmId) return;
-    this.reproductionService.getBreedingSeasons({ cod_finca: farmId, estado: 'FINALIZADA', per_page: 100 })
+    this.reproductionService.getBreedingSeasons({ cod_finca: farmId, estado: 'FINALIZADA' })
       .subscribe({
         next: (response) => {
           this.temporadasFinalizadas.set(response.data?.data || []);
@@ -280,6 +284,12 @@ export class DiagnosticoPrenezComponent implements OnInit {
     );
   }
 
+  toggleSeleccion(hembra: HembraDiagnostico, selected: boolean): void {
+    this.hembrasElegibles.update(hembras =>
+      hembras.map(h => (h.id === hembra.id ? { ...h, selected } : h))
+    );
+  }
+
   registerIndividualDiagnosis(hembra: HembraDiagnostico): void {
     if (!hembra.diagnosticoSeleccionado) {
       this.messageService.add({
@@ -297,6 +307,7 @@ export class DiagnosticoPrenezComponent implements OnInit {
       acceptLabel: 'Sí, registrar',
       rejectLabel: 'Cancelar',
       accept: () => {
+        if (this.procesando()) return;
         this.procesando.set(true);
         this.reproductionService.registerPregnancyDiagnosis({
           temporada_monta_hembra_id: hembra.id,
@@ -311,13 +322,15 @@ export class DiagnosticoPrenezComponent implements OnInit {
             this.loadData();
             this.procesando.set(false);
           },
-          error: () => {
+          error: (error) => {
+            this.procesando.set(false);
+            // errorInterceptor ya mostró el mensaje del API.
+            if (error instanceof AppError) return;
             this.messageService.add({
               severity: 'error',
               summary: 'Error',
               detail: 'Error al registrar diagnóstico'
             });
-            this.procesando.set(false);
           }
         });
       }
@@ -344,6 +357,7 @@ export class DiagnosticoPrenezComponent implements OnInit {
       acceptLabel: 'Sí, registrar',
       rejectLabel: 'Cancelar',
       accept: () => {
+        if (this.procesando()) return;
         this.procesando.set(true);
         const diagnosticos = seleccionadas.map(h => ({
           temporada_monta_hembra_id: h.id,
@@ -360,13 +374,15 @@ export class DiagnosticoPrenezComponent implements OnInit {
             this.loadData();
             this.procesando.set(false);
           },
-          error: () => {
+          error: (error) => {
+            this.procesando.set(false);
+            // errorInterceptor ya mostró el mensaje del API.
+            if (error instanceof AppError) return;
             this.messageService.add({
               severity: 'error',
               summary: 'Error',
               detail: 'Error al registrar diagnósticos'
             });
-            this.procesando.set(false);
           }
         });
       }

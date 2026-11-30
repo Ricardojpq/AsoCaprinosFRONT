@@ -32,6 +32,7 @@ describe('AnimalsService', () => {
 
   afterEach(() => {
     httpMock.verify();
+    localStorage.removeItem('selected_finca');
   });
 
   it('should be created', () => {
@@ -40,6 +41,7 @@ describe('AnimalsService', () => {
 
   describe('CRUD Operations', () => {
     it('should GET animals with query params', () => {
+      localStorage.setItem('selected_finca', '1');
       const params: AnimalQueryParams = { page: 1, per_page: 10, cod_finca: '1' };
       const mockResponse = { status: 'success', message: 'OK', data: { data: [], total: 0 } };
 
@@ -49,6 +51,8 @@ describe('AnimalsService', () => {
 
       const req = httpMock.expectOne(r => r.url.includes('/animals'));
       expect(req.request.method).toBe('GET');
+      expect(req.request.params.get('cod_finca')).toBe('1');
+      expect(req.request.params.get('per_page')).toBe('10');
       req.flush(mockResponse);
     });
 

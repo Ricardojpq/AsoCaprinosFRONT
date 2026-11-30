@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { finalize } from 'rxjs/operators';
 import { FormsModule } from '@angular/forms';
 
 import { TableModule } from 'primeng/table';
@@ -20,6 +21,9 @@ import { BadgeModule } from 'primeng/badge';
 import { LucideAngularModule, RefreshCw, History, Check, Filter, Search, ChevronRight, ArrowRight, Info } from 'lucide-angular';
 
 import { AnimalStatusService } from '@core/services/animal-status.service';
+import { AppError } from '@core/errors/app-errors';
+import { FarmContextService } from '@core/services/farm-context.service';
+import { bulkStatusMessage, statusesForAnimals } from '@core/utils/status-utils';
 
 @Component({
   selector: 'app-estados-reproductivos',
@@ -48,6 +52,7 @@ import { AnimalStatusService } from '@core/services/animal-status.service';
 })
 export class EstadosReproductivosComponent implements OnInit {
   private animalStatusService = inject(AnimalStatusService);
+  private farmContext = inject(FarmContextService);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
 
@@ -66,6 +71,7 @@ export class EstadosReproductivosComponent implements OnInit {
   reproductiveStatuses = signal<any[]>([]);
   fincas = signal<any[]>([]);
   loading = signal(false);
+  saving = signal(false);
 
   // Filters
   selectedFarm = signal<number | null>(null);
@@ -118,8 +124,8 @@ export class EstadosReproductivosComponent implements OnInit {
     const animales = this.selectedAnimals();
     if (animales.length === 0) return this.reproductiveStatuses();
 
-    // Si hay múltiples animales, mostrar todos los estados (el backend validará)
-    if (animales.length > 1) return this.reproductiveStatuses();
+    // Si hay múltiples animales, los estados que aplican a su sexo (el backend validará)
+    if (animales.length > 1) return statusesForAnimals(this.reproductiveStatuses(), animales);
 
     const animal = animales[0];
     const sexoAnimal = animal?.sexo_animal;
@@ -159,7 +165,9 @@ export class EstadosReproductivosComponent implements OnInit {
           this.fincas.set((data as any).data);
         }
         if (this.fincas().length > 0) {
-          this.selectedFarm.set(this.fincas()[0].cod_finca);
+          const active = this.farmContext.getSelectedFarm();
+          const farm = this.fincas().find(x => x.cod_finca === active) ?? this.fincas()[0];
+          this.selectedFarm.set(farm.cod_finca);
           this.loadAnimals();
         }
       },
@@ -275,7 +283,9 @@ export class EstadosReproductivosComponent implements OnInit {
       return;
     }
 
-    const animalIds = this.selectedAnimals().map(a => a.id);
+    if (this.saving()) return;
+    this.saving.set(true);
+    const animalIds = [...new Set<number>(this.selectedAnimals().map(a => a.id))];
 
     if (animalIds.length === 1) {
       this.animalStatusService.changeStatus({
@@ -283,7 +293,7 @@ export class EstadosReproductivosComponent implements OnInit {
         tipo_estado: 'ESTATUS_REPRODUCTIVO',
         nuevo_estado: this.selectedNewStatus()!,
         observaciones: this.observaciones || undefined
-      }).subscribe({
+      }).pipe(finalize(() => this.saving.set(false))).subscribe({
         next: () => {
           this.messageService.add({
             severity: 'success',
@@ -294,6 +304,8 @@ export class EstadosReproductivosComponent implements OnInit {
           this.loadAnimals();
         },
         error: (error) => {
+          // errorInterceptor ya mostró el mensaje del API.
+          if (error instanceof AppError) return;
           this.messageService.add({
             severity: 'error',
             summary: 'Error',
@@ -307,17 +319,15 @@ export class EstadosReproductivosComponent implements OnInit {
         tipo_estado: 'ESTATUS_REPRODUCTIVO',
         nuevo_estado: this.selectedNewStatus()!,
         observaciones: this.observaciones || undefined
-      }).subscribe({
+      }).pipe(finalize(() => this.saving.set(false))).subscribe({
         next: (response) => {
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Éxito',
-            detail: `Estado cambiado en ${response.data.exitosos} animales`
-          });
+          this.messageService.add(bulkStatusMessage(response.data));
           this.showChangeStatusDialog.set(false);
           this.loadAnimals();
         },
         error: (error) => {
+          // errorInterceptor ya mostró el mensaje del API.
+          if (error instanceof AppError) return;
           this.messageService.add({
             severity: 'error',
             summary: 'Error',
@@ -337,12 +347,14 @@ export class EstadosReproductivosComponent implements OnInit {
       acceptLabel: 'Sí, cambiar',
       rejectLabel: 'Cancelar',
       accept: () => {
+        if (this.saving()) return;
+        this.saving.set(true);
         this.animalStatusService.changeStatus({
           animal_id: animal.id,
           tipo_estado: 'ESTATUS_REPRODUCTIVO',
           nuevo_estado: nuevoEstado,
           observaciones: `Cambio rápido: ${this.getReproductiveStatus(animal)} → ${nuevoEstado}`
-        }).subscribe({
+        }).pipe(finalize(() => this.saving.set(false))).subscribe({
           next: () => {
             this.messageService.add({
               severity: 'success',
@@ -352,6 +364,8 @@ export class EstadosReproductivosComponent implements OnInit {
             this.loadAnimals();
           },
           error: (error) => {
+            // errorInterceptor ya mostró el mensaje del API.
+            if (error instanceof AppError) return;
             this.messageService.add({
               severity: 'error',
               summary: 'Error',
