@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Security } from './security';
 import { MessageService } from 'primeng/api';
@@ -16,6 +18,8 @@ describe('Security', () => {
     await TestBed.configureTestingModule({
       imports: [Security, NoopAnimationsModule],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: MessageService, useValue: mockMessageService }
       ]
     }).compileComponents();

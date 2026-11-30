@@ -7,6 +7,8 @@ import { LayoutService } from '@layout/services/layout-service';
 import { AuthService } from '@features/auth/services/auth.service';
 import { Subject } from 'rxjs';
 import { signal } from '@angular/core';
+import { provideRouter } from '@angular/router';
+import { translocoTesting } from '../../../../testing/transloco-testing';
 
 const mockLayoutService = {
   layoutConfig: signal({ menuMode: 'static' }),
@@ -31,8 +33,9 @@ describe('Navbar', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Navbar, NoopAnimationsModule],
+      imports: [Navbar, NoopAnimationsModule, translocoTesting()],
       providers: [
+        provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: LayoutService, useValue: mockLayoutService },

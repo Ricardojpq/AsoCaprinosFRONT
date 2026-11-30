@@ -9,6 +9,7 @@ import { PasswordModule } from 'primeng/password';
 import { MessageModule } from 'primeng/message';
 import { AutoFocusModule } from 'primeng/autofocus';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { LoadingService } from '@core/services/loading.service';
 import { AuthService } from '@features/auth/services/auth.service';
 
@@ -24,7 +25,8 @@ import { AuthService } from '@features/auth/services/auth.service';
     RippleModule, 
     MessageModule,
     AutoFocusModule,
-    ProgressSpinnerModule
+    ProgressSpinnerModule,
+    TranslocoPipe
   ],
   templateUrl: './login.html',
   styleUrl: './login.css'

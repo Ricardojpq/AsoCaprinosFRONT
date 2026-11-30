@@ -5,14 +5,10 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Layout } from './layout';
 import { LayoutService } from '@layout/services/layout-service';
 import { AuthService } from '@features/auth/services/auth.service';
-import { Router } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
 import { signal } from '@angular/core';
-
-const mockRouter = {
-  events: new Subject(),
-  url: '/dashboard'
-};
+import { translocoTesting } from '../../testing/transloco-testing';
 
 const mockLayoutService = {
   layoutConfig: signal({ menuMode: 'static' }),
@@ -36,13 +32,13 @@ describe('Layout', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Layout, NoopAnimationsModule],
+      imports: [Layout, NoopAnimationsModule, translocoTesting()],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: LayoutService, useValue: mockLayoutService },
         { provide: AuthService, useValue: mockAuthService },
-        { provide: Router, useValue: mockRouter }
+        provideRouter([])
       ]
     }).compileComponents();
 

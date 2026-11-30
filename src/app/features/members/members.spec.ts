@@ -14,9 +14,10 @@ describe('Members', () => {
 
   beforeEach(async () => {
     membersService = jasmine.createSpyObj('MembersService', [
-      'getMembers$', 'getMemberById$', 'updateMember$', 'deleteMember$'
+      'getMembers$', 'getMemberPersons$', 'getMemberById$', 'addMember$', 'updateMember$', 'deleteMember$'
     ]);
     membersService.getMembers$.and.returnValue(of({ data: [], total: 0 } as any));
+    membersService.getMemberPersons$.and.returnValue(of({ data: [], total: 0 } as any));
 
     await TestBed.configureTestingModule({
       imports: [Members, NoopAnimationsModule],

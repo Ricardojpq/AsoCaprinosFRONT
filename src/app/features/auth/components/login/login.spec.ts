@@ -6,6 +6,7 @@ import { Login } from './login';
 import { AuthService } from '@features/auth/services/auth.service';
 import { LoadingService } from '@core/services/loading.service';
 import { signal } from '@angular/core';
+import { translocoTesting } from '../../../../../testing/transloco-testing';
 
 // Mock services
 const mockAuthService = {
@@ -26,7 +27,7 @@ describe('Login', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Login, NoopAnimationsModule],
+      imports: [Login, NoopAnimationsModule, translocoTesting()],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),

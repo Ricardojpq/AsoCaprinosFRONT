@@ -22,6 +22,7 @@ import { ClasificadorDto, CreateClasificadorDto, UpdateClasificadorDto, Clasific
 import { ClassifiersService } from './services/classifiers-service';
 import { MembersTable, SocioSelectionDto } from '../farms/components/members-table/members-table';
 import { LaravelPaginationResponse } from '../../shared/models/base-catalog-entity.interface';
+import { formatDateLocal } from '@core/utils/date-utils';
 
 interface Column {
   field: string;
@@ -275,7 +276,7 @@ export class Classifiers implements OnInit, OnDestroy {
     this.clasificadorForm.reset({
       ced_clasificador: '',
       cod_clasificador: '',
-      fec_inicio_clasif: new Date().toISOString().split('T')[0],
+      fec_inicio_clasif: formatDateLocal(new Date()),
       nro_visitas: 0,
       nro_certif_po: 0,
       nro_certif_pr: 0,
@@ -529,23 +530,23 @@ export class Classifiers implements OnInit, OnDestroy {
 
   private formatDateForBackend(date: any, required: boolean = false): string | undefined {
     if (!date) {
-      return required ? new Date().toISOString().split('T')[0] : undefined;
+      return required ? formatDateLocal(new Date()) : undefined;
     }
     
     // Si es una fecha de PrimeNG DatePicker, convertir a formato YYYY-MM-DD
     if (date instanceof Date) {
-      return date.toISOString().split('T')[0];
+      return formatDateLocal(date);
     }
     
     // Si ya es string, verificar si está en formato ISO y convertir
     if (typeof date === 'string') {
       if (date.includes('T')) {
-        return new Date(date).toISOString().split('T')[0];
+        return date.split('T')[0];
       }
       return date;
     }
     
-    return required ? new Date().toISOString().split('T')[0] : undefined;
+    return required ? formatDateLocal(new Date()) : undefined;
   }
 
   // Métodos de validación

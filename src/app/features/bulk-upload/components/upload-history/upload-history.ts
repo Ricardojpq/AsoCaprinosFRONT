@@ -24,6 +24,7 @@ import { BaseComponent } from '@core/components/base.component';
 import { AppError } from '@core/errors/app-errors';
 import { NotificationService } from '@core/services/notification.service';
 import { PermissionsService } from '@core/services/permissions.service';
+import { formatDateLocal } from '@core/utils/date-utils';
 import { BulkUploadService } from '../../services/bulk-upload.service';
 import {
   BulkUploadConfigDto,
@@ -231,7 +232,7 @@ export class UploadHistory extends BaseComponent implements OnInit {
       )
       .subscribe({
         next: (blob) => {
-          const stamp = new Date().toISOString().slice(0, 10);
+          const stamp = formatDateLocal(new Date());
           this.bulkUploadService.saveBlob(blob, `historial_cargas_masivas_${stamp}.xlsx`);
         },
         error: () => undefined,

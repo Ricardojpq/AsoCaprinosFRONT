@@ -14,9 +14,10 @@ describe('StatesTabComponent', () => {
 
   beforeEach(async () => {
     politicalDivisionService = jasmine.createSpyObj('PoliticalDivisionService', [
-      'getCountries', 'getStatesByCountry', 'createState', 'updateState', 'deleteState'
+      'getCountries', 'getStates', 'getStatesByCountry', 'createState', 'updateState', 'deleteState'
     ]);
     politicalDivisionService.getCountries.and.returnValue(of({ data: { data: [] } } as any));
+    politicalDivisionService.getStates.and.returnValue(of({ status: 'success', data: { data: [], total: 0 } } as any));
     politicalDivisionService.getStatesByCountry.and.returnValue(of({ data: [] } as any));
 
     await TestBed.configureTestingModule({

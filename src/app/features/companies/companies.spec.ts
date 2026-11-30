@@ -17,7 +17,10 @@ describe('Companies', () => {
     companiesService = jasmine.createSpyObj('CompaniesService', [
       'getEmpresas', 'getEmpresa', 'createEmpresa', 'updateEmpresa', 'deleteEmpresa'
     ]);
-    companiesService.getEmpresas.and.returnValue(of({ data: { data: [], total: 0 } } as any));
+    companiesService.getEmpresas.and.returnValue(of({ data: [], total: 0 } as any));
+
+    const politicalDivisionService = jasmine.createSpyObj('PoliticalDivisionService', ['getAllCountries']);
+    politicalDivisionService.getAllCountries.and.returnValue(of([]));
 
     await TestBed.configureTestingModule({
       imports: [Companies, NoopAnimationsModule],
@@ -25,7 +28,7 @@ describe('Companies', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: CompaniesService, useValue: companiesService },
-        { provide: PoliticalDivisionService, useValue: jasmine.createSpyObj('PoliticalDivisionService', ['getAllCountries']) },
+        { provide: PoliticalDivisionService, useValue: politicalDivisionService },
         MessageService,
         ConfirmationService
       ]

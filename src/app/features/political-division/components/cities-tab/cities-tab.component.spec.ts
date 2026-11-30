@@ -14,8 +14,12 @@ describe('CitiesTabComponent', () => {
 
   beforeEach(async () => {
     politicalDivisionService = jasmine.createSpyObj('PoliticalDivisionService', [
-      'getStatesByCountry', 'getMunicipalitiesByState', 'getCitiesByMunicipality', 'createCity', 'updateCity', 'deleteCity'
+      'getCountries', 'getStates', 'getMunicipalities', 'getCities', 'getStatesByCountry', 'getMunicipalitiesByState', 'getCitiesByMunicipality', 'createCity', 'updateCity', 'deleteCity'
     ]);
+    politicalDivisionService.getCountries.and.returnValue(of({ status: 'success', data: { data: [], total: 0 } } as any));
+    politicalDivisionService.getStates.and.returnValue(of({ status: 'success', data: { data: [], total: 0 } } as any));
+    politicalDivisionService.getMunicipalities.and.returnValue(of({ status: 'success', data: { data: [], total: 0 } } as any));
+    politicalDivisionService.getCities.and.returnValue(of({ status: 'success', data: { data: [], total: 0 } } as any));
     politicalDivisionService.getStatesByCountry.and.returnValue(of({ data: [] } as any));
     politicalDivisionService.getMunicipalitiesByState.and.returnValue(of({ data: [] } as any));
     politicalDivisionService.getCitiesByMunicipality.and.returnValue(of({ data: [] } as any));
