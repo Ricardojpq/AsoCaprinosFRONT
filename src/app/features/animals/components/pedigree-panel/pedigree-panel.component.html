@@ -21,12 +21,18 @@
     </app-pedigree-toolbar>
   }
 
+  @if (store.isRecentered()) {
+    <app-pedigree-breadcrumb [trail]="store.trail()" (crumbSelect)="store.backTo($event)" />
+  }
+
+  @if (!store.loading() && !store.error() && store.root() && isTrimmed()) {
+    <p class="m-0 text-sm text-muted-color" role="status">
+      Se muestran {{ shownGenerations() }} generaciones: no hay ancestros registrados más atrás.
+    </p>
+  }
+
   <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4" [ngClass]="{ 'lg:grid-cols-[minmax(0,1fr)_20rem]': withAside() }">
     <div class="flex min-w-0 flex-col gap-3">
-      @if (store.isRecentered()) {
-        <app-pedigree-breadcrumb [trail]="store.trail()" (crumbSelect)="store.backTo($event)" />
-      }
-
       @if (store.loading()) {
         <div aria-busy="true"><p-skeleton height="18rem" /></div>
       } @else if (store.error(); as message) {
@@ -37,11 +43,6 @@
       } @else if (store.isEmpty()) {
         <div class="surface-sunken rounded-lg p-6 text-center text-muted-color">Sin padres registrados</div>
       } @else if (store.root(); as root) {
-        @if (isTrimmed()) {
-          <p class="m-0 text-sm text-muted-color" role="status">
-            Se muestran {{ shownGenerations() }} generaciones: no hay ancestros registrados más atrás.
-          </p>
-        }
         <app-pedigree-tree
           [root]="root"
           [generations]="store.generations()"
