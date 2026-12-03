@@ -1,0 +1,100 @@
+:host {
+  display: contents;
+}
+
+.ped-node {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  padding: 0.375rem 0.625rem;
+  text-align: left;
+  color: var(--p-text-color);
+  background: var(--aso-surface-card);
+  border: 1px solid var(--aso-border);
+  border-top: 3px solid var(--aso-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.ped-node-button {
+  cursor: pointer;
+  font: inherit;
+}
+
+.ped-node-button:hover {
+  border-color: var(--p-primary-color);
+}
+
+.ped-node-button:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 2px;
+}
+
+.ped-more {
+  position: absolute;
+  top: 50%;
+  right: 0.25rem;
+  transform: translateY(-50%);
+  font-size: 0.75rem;
+  color: var(--p-primary-color);
+}
+
+.ped-selected {
+  border-color: var(--p-primary-color);
+  box-shadow: 0 0 0 2px var(--p-primary-color);
+}
+
+.ped-icon-male {
+  color: var(--p-blue-500);
+}
+
+.ped-icon-female {
+  color: var(--p-pink-500);
+}
+
+.ped-line-root {
+  border-top-color: var(--p-primary-color);
+}
+
+.ped-line-father {
+  border-top-color: var(--p-blue-500);
+}
+
+.ped-line-mother {
+  border-top-color: var(--p-pink-500);
+}
+
+.ped-dashed {
+  border-style: dashed;
+  border-top-width: 1px;
+}
+
+.ped-unknown {
+  align-items: center;
+  background: transparent;
+  border: 1px dashed var(--aso-border);
+  font-weight: 400;
+}
+
+.ped-ellipsis {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ped-chip {
+  flex: none;
+  padding: 0 0.4rem;
+  border-radius: 9999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.1rem;
+}
+
+.ped-chip-dashed {
+  border: 1px dashed var(--aso-border);
+}

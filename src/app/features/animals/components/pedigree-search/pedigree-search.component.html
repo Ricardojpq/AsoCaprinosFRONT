@@ -1,0 +1,24 @@
+<div class="w-full sm:w-96">
+  <label for="pedigree-search" class="sr-only">Buscar animal</label>
+  <p-autocomplete
+    inputId="pedigree-search"
+    placeholder="Código, nombre o tatuaje"
+    optionLabel="label"
+    emptyMessage="Sin coincidencias"
+    [delay]="delay"
+    [minLength]="minLength"
+    [fluid]="true"
+    [suggestions]="suggestions()"
+    [ngModel]="query()"
+    (ngModelChange)="query.set($event)"
+    (completeMethod)="search($event)"
+    (onSelect)="select($event)">
+    <ng-template #item let-suggestion>
+      <div class="flex min-w-0 items-center gap-2">
+        <i class="pi text-muted-color" [class.pi-mars]="suggestion.isMale" [class.pi-venus]="!suggestion.isMale" aria-hidden="true"></i>
+        <span class="truncate font-semibold text-color">{{ suggestion.label }}</span>
+        <span class="truncate text-xs tabular-nums text-muted-color">{{ suggestion.code }}</span>
+      </div>
+    </ng-template>
+  </p-autocomplete>
+</div>

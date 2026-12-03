@@ -1,0 +1,39 @@
+:host {
+  display: block;
+}
+
+.ped-scroll {
+  background: var(--aso-surface-sunken);
+}
+
+.ped-links {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ped-links path {
+  stroke: var(--aso-border);
+  stroke-width: 1.5;
+}
+
+.ped-swatch {
+  display: inline-block;
+  width: 1.25rem;
+  height: 0.5rem;
+  border: 1px solid var(--aso-border);
+  border-radius: 2px;
+  background: var(--aso-surface-card);
+}
+
+.ped-swatch-male {
+  border-top: 3px solid var(--p-blue-500);
+}
+
+.ped-swatch-female {
+  border-top: 3px solid var(--p-pink-500);
+}
+
+.ped-swatch-dashed {
+  border-style: dashed;
+}

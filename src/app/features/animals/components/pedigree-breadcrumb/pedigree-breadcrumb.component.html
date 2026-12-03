@@ -1,0 +1,14 @@
+<nav aria-label="Recorrido">
+  <ol class="m-0 flex list-none flex-wrap items-center gap-1 p-0 text-sm">
+    @for (crumb of trail(); track $index; let last = $last) {
+      <li class="flex items-center gap-1">
+        @if (last) {
+          <span class="px-2 font-semibold text-color" aria-current="location">{{ crumb.name }}</span>
+        } @else {
+          <p-button [label]="crumb.name" [text]="true" size="small" (onClick)="crumbSelect.emit($index)" />
+          <i class="pi pi-angle-right text-muted-color" aria-hidden="true"></i>
+        }
+      </li>
+    }
+  </ol>
+</nav>

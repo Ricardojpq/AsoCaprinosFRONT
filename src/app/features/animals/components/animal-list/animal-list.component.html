@@ -121,6 +121,20 @@
             class="p-button-icon-only btn-action btn-action-view">
             <lucide-icon [img]="eyeIcon" [size]="18"></lucide-icon>
           </button>
+          @if (canViewPedigree()) {
+            <button
+              pButton
+              [rounded]="true"
+              [text]="true"
+              severity="secondary"
+              pTooltip="Pedigree"
+              tooltipPosition="top"
+              [attr.aria-label]="'Ver pedigree de ' + (row.name || row.code)"
+              (click)="viewPedigree(row.animal)"
+              class="p-button-icon-only btn-action">
+              <lucide-icon [img]="pedigreeIcon" [size]="18"></lucide-icon>
+            </button>
+          }
           <button
             pButton
             [rounded]="true"

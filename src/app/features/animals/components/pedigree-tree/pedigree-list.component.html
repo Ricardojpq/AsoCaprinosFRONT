@@ -1,0 +1,59 @@
+<div class="ped-list-box">
+  <ul class="m-0 list-none p-0" role="tree" aria-label="Pedigree en lista">
+    <ng-container [ngTemplateOutlet]="itemTemplate" [ngTemplateOutletContext]="{ $implicit: tree() }" />
+  </ul>
+</div>
+
+<ng-template #itemTemplate let-item>
+  <li role="treeitem" [attr.aria-level]="item.level" [attr.aria-selected]="item.key === selectedKey()">
+    <div
+      class="ped-row"
+      [class.ped-selected]="item.key === selectedKey()"
+      [class.ped-unknown]="!item.cell.node"
+      [class.ped-external]="item.cell.external">
+      <span class="ped-badge" [class]="badgeClass(item.cell)" aria-hidden="true">
+        @if (item.cell.node) {
+          <i class="pi" [class.pi-mars]="item.cell.isMale" [class.pi-venus]="!item.cell.isMale"></i>
+        } @else {
+          <i class="pi pi-question"></i>
+        }
+      </span>
+
+      <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div class="flex min-w-0 flex-wrap items-center gap-2">
+          @if (item.cell.interactive) {
+            <button type="button" class="ped-link" [attr.aria-label]="item.cell.ariaLabel" (click)="activate.emit(item.cell)">
+              {{ item.cell.title }}
+            </button>
+          } @else {
+            <span class="text-sm font-semibold" [class.text-color]="!!item.cell.node" [class.text-muted-color]="!item.cell.node">
+              {{ item.cell.title }}
+            </span>
+          }
+          @if (item.cell.stateChip) {
+            <span class="ped-chip" [class]="chipClass(item.cell)">{{ item.cell.stateChip }}</span>
+          }
+          @if (item.cell.hasMore) {
+            <i class="pi pi-angle-double-right ped-more" title="Tiene más ancestros: céntrate en este animal para verlos" aria-hidden="true"></i>
+          }
+        </div>
+        <p class="m-0 text-xs tabular-nums text-muted-color">
+          <span class="font-medium">{{ item.cell.roleLabel }}</span>
+          @for (part of detailParts(item.cell); track $index) {
+            <span> · {{ part }}</span>
+          }
+        </p>
+      </div>
+
+      <span class="ped-number" title="Número de ancestro">{{ item.cell.ahnentafel }}</span>
+    </div>
+
+    @if (item.children.length) {
+      <ul class="ped-group" role="group">
+        @for (child of item.children; track child.key) {
+          <ng-container [ngTemplateOutlet]="itemTemplate" [ngTemplateOutletContext]="{ $implicit: child }" />
+        }
+      </ul>
+    }
+  </li>
+</ng-template>

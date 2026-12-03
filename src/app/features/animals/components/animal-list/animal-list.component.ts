@@ -1,10 +1,11 @@
-import { Component, input, output, computed, ChangeDetectionStrategy } from '@angular/core';
+import { Component, input, output, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
-import { LucideAngularModule, Eye, Pencil, Trash2 } from 'lucide-angular';
+import { LucideAngularModule, Eye, Pencil, Trash2, GitFork } from 'lucide-angular';
+import { PermissionsService } from '@core/services/permissions.service';
 import { AnimalDto } from '../../models/DTOs/animal';
 import { LazyLoadEvent } from '../../models/interfaces/table-events.interface';
 import { calcularEdad, parseDateLocal } from '@core/utils/date-utils';
@@ -49,6 +50,10 @@ export class AnimalListComponent {
   readonly eyeIcon = Eye;
   readonly pencilIcon = Pencil;
   readonly trashIcon = Trash2;
+  readonly pedigreeIcon = GitFork;
+
+  private readonly permissions = inject(PermissionsService);
+  readonly canViewPedigree = computed(() => this.permissions.canView('Animals/Pedigree'));
 
   // Inputs
   readonly animals = input.required<AnimalDto[]>();
@@ -61,6 +66,7 @@ export class AnimalListComponent {
   // Outputs
   readonly onLazyLoad = output<LazyLoadEvent>();
   readonly onView = output<AnimalDto>();
+  readonly onPedigree = output<AnimalDto>();
   readonly onEdit = output<AnimalDto>();
   readonly onDelete = output<AnimalDto>();
 
@@ -92,6 +98,10 @@ export class AnimalListComponent {
 
   viewAnimal(animal: AnimalDto): void {
     this.onView.emit(animal);
+  }
+
+  viewPedigree(animal: AnimalDto): void {
+    this.onPedigree.emit(animal);
   }
 
   editAnimal(animal: AnimalDto): void {

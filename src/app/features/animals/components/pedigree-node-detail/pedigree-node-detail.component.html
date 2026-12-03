@@ -1,0 +1,38 @@
+<section class="surface-panel flex flex-col gap-4 p-4" aria-labelledby="pedigree-detail-title">
+  <h2 id="pedigree-detail-title" class="m-0 text-base! font-semibold text-color">Detalle del animal</h2>
+
+  @if (detail(); as d) {
+    @if (node(); as current) {
+      <div class="flex flex-col gap-1">
+        <p class="m-0 flex items-center gap-2 text-lg font-semibold text-color break-words">
+          @if (d.sex) {
+            <i class="pi" [class]="d.sex === 'M' ? 'pi-mars text-muted-color' : 'pi-venus text-muted-color'" aria-hidden="true"></i>
+            <span class="sr-only">{{ d.sex === 'M' ? 'Macho' : 'Hembra' }}</span>
+          }
+          {{ d.name }}
+        </p>
+        <p class="m-0 text-sm text-muted-color">{{ d.stateLabel }}</p>
+      </div>
+
+      <dl class="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+        @for (row of d.rows; track row.label) {
+          <dt class="text-muted-color">{{ row.label }}</dt>
+          <dd class="m-0 text-right font-medium tabular-nums text-color break-words">{{ row.value }}</dd>
+        }
+      </dl>
+
+      @if (d.registered) {
+        <div class="flex flex-wrap gap-2">
+          @if (canCenter()) {
+            <p-button label="Centrar aquí" icon="pi pi-bullseye" size="small" (onClick)="center.emit(current)" />
+          }
+          <p-button label="Abrir ficha" icon="pi pi-id-card" severity="secondary" [outlined]="true" size="small" (onClick)="openRecord.emit(current)" />
+        </div>
+      } @else {
+        <p class="inline-notice m-0 text-sm" role="note">No está registrado en el sistema.</p>
+      }
+    }
+  } @else {
+    <p class="m-0 text-sm text-muted-color">Selecciona un ancestro del árbol para ver sus datos.</p>
+  }
+</section>

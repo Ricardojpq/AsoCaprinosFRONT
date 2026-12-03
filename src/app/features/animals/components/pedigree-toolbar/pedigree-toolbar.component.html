@@ -1,0 +1,27 @@
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <div class="flex flex-wrap items-center gap-3">
+    <span class="text-sm text-muted-color" [id]="uid + '-generations'">Generaciones</span>
+    <p-selectbutton
+      [options]="generationOptions"
+      optionLabel="label"
+      optionValue="value"
+      [allowEmpty]="false"
+      size="small"
+      [ariaLabelledBy]="uid + '-generations'"
+      [ngModel]="generations()"
+      (ngModelChange)="generationsChange.emit($event)" />
+    <span class="sr-only" [id]="uid + '-view'">Vista del pedigree</span>
+    <p-selectbutton
+      [options]="viewOptions"
+      optionLabel="label"
+      optionValue="value"
+      [allowEmpty]="false"
+      size="small"
+      [ariaLabelledBy]="uid + '-view'"
+      [ngModel]="view()"
+      (ngModelChange)="viewChange.emit($event)" />
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <ng-content />
+  </div>
+</div>

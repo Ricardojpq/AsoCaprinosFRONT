@@ -1,0 +1,31 @@
+<p-drawer [visible]="visible()" (visibleChange)="onVisibleChange($event)" position="right" styleClass="!w-full sm:!w-[40rem]">
+  <ng-template #header>
+    <span class="font-semibold text-color">{{ title() }}</span>
+  </ng-template>
+
+  @if (animalRef(); as ref) {
+    <app-pedigree-panel
+      [codFinca]="ref.cod_finca"
+      [codAnimal]="ref.cod_animal"
+      [generations]="generations"
+      density="compact"
+      [showControls]="false" />
+  }
+
+  <ng-template #footer>
+    @if (animalRef(); as ref) {
+      <div class="flex flex-wrap justify-end gap-2">
+        <a
+          pButton
+          routerLink="/Animals/Pedigree"
+          [queryParams]="{ finca: ref.cod_finca, animal: ref.cod_animal }"
+          [text]="true"
+          size="small"
+          (click)="onVisibleChange(false)">
+          Ver pedigree completo
+        </a>
+        <p-button label="Abrir ficha" size="small" (onClick)="openRecordAndClose()" />
+      </div>
+    }
+  </ng-template>
+</p-drawer>

@@ -28,4 +28,8 @@ export class ApiAnimals {
   static GetAnimalStats(baseUrl: string) {
     return `${baseUrl}${environment.apiPrefix}/${environment.apiVersion}/animals/stats`;
   }
-} 
+
+  static GetPedigreeByCode(baseUrl: string, cod_finca: number | string, cod_animal: string, depth: number) {
+    return `${baseUrl}${environment.apiPrefix}/${environment.apiVersion}/animals/pedigree?cod_finca=${cod_finca}&cod_animal=${encodeURIComponent(cod_animal)}&depth=${depth}`;
+  }
+}

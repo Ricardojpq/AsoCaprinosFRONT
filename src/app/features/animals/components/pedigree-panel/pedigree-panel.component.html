@@ -1,0 +1,57 @@
+<div class="flex flex-col gap-4">
+  @if (showControls()) {
+    <app-pedigree-toolbar
+      [generations]="store.generations()"
+      [view]="store.view()"
+      (generationsChange)="store.setGenerations($event)"
+      (viewChange)="store.view.set($event)">
+      @if (showExplorerLink() && store.current(); as ref) {
+        <a
+          pButton
+          routerLink="/Animals/Pedigree"
+          [queryParams]="{ finca: ref.codFinca, animal: ref.codAnimal }"
+          [text]="true"
+          size="small"
+          (click)="explorerOpen.emit()">
+          Abrir en el explorador
+          <i class="pi pi-external-link" aria-hidden="true"></i>
+        </a>
+      }
+      <ng-content />
+    </app-pedigree-toolbar>
+  }
+
+  <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4" [ngClass]="{ 'lg:grid-cols-[minmax(0,1fr)_20rem]': withAside() }">
+    <div class="flex min-w-0 flex-col gap-3">
+      @if (store.isRecentered()) {
+        <app-pedigree-breadcrumb [trail]="store.trail()" (crumbSelect)="store.backTo($event)" />
+      }
+
+      @if (store.loading()) {
+        <div aria-busy="true"><p-skeleton height="18rem" /></div>
+      } @else if (store.error(); as message) {
+        <div class="inline-notice inline-notice-error flex flex-wrap items-center justify-between gap-3">
+          <span>{{ message }}</span>
+          <p-button label="Reintentar" [text]="true" size="small" (onClick)="store.load()" />
+        </div>
+      } @else if (store.isEmpty()) {
+        <div class="surface-sunken rounded-lg p-6 text-center text-muted-color">Sin padres registrados</div>
+      } @else if (store.root(); as root) {
+        @if (isTrimmed()) {
+          <p class="m-0 text-sm text-muted-color" role="status">
+            Se muestran {{ shownGenerations() }} generaciones: no hay ancestros registrados más atrás.
+          </p>
+        }
+        <app-pedigree-tree
+          [root]="root"
+          [generations]="store.generations()"
+          [density]="density()"
+          [view]="store.view()"
+          [showLegend]="showLegend()"
+          [selectedKey]="store.selectedKey()"
+          (nodeActivate)="onActivate($event)" />
+      }
+    </div>
+    <ng-content select="[pedigreeAside]" />
+  </div>
+</div>

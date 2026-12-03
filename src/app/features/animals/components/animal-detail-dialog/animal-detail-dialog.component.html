@@ -5,8 +5,8 @@
   [dismissableMask]="true"
   [draggable]="false"
   [resizable]="false"
-  [style]="{ width: '60rem' }"
-  [breakpoints]="{ '1024px': '92vw' }"
+  [style]="{ width: '72rem' }"
+  [breakpoints]="{ '1200px': '92vw' }"
   header="Ficha del animal">
   @if (loading()) {
     <div class="flex flex-col gap-4" aria-busy="true">
@@ -26,6 +26,7 @@
       </p-button>
     </div>
   } @else if (view(); as v) {
+    <ng-template #fichaContent>
     <div class="flex flex-col gap-5">
       <!-- Cabecera -->
       <div class="flex flex-wrap items-start justify-between gap-3">
@@ -151,6 +152,31 @@
         </section>
       }
     </div>
+    </ng-template>
+
+    @if (canViewPedigree()) {
+      <p-tabs [value]="activeTab()" (valueChange)="onTabChange($event)">
+        <p-tablist>
+          <p-tab value="ficha">Ficha</p-tab>
+          <p-tab value="pedigree">Pedigree</p-tab>
+        </p-tablist>
+        <p-tabpanels>
+          <p-tabpanel value="ficha">
+            <ng-container [ngTemplateOutlet]="fichaContent" />
+          </p-tabpanel>
+          <p-tabpanel value="pedigree">
+            @if (activeTab() === 'pedigree' && view()) {
+              <app-pedigree-panel
+                [codFinca]="animalRef()!.cod_finca"
+                [codAnimal]="animalRef()!.cod_animal"
+                (explorerOpen)="closeDialog()" />
+            }
+          </p-tabpanel>
+        </p-tabpanels>
+      </p-tabs>
+    } @else {
+      <ng-container [ngTemplateOutlet]="fichaContent" />
+    }
   }
 
   <ng-template #footer>

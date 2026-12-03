@@ -1,14 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { Subscription } from 'rxjs';
+import { NgTemplateOutlet } from '@angular/common';
+import { TabsModule } from 'primeng/tabs';
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 import { SkeletonModule } from 'primeng/skeleton';
 import { LucideAngularModule, Pencil, RotateCw } from 'lucide-angular';
 import { BaseComponent } from '@core/components/base.component';
+import { PermissionsService } from '@core/services/permissions.service';
 import { formatEdad, parseDateLocal } from '@core/utils/date-utils';
 import { AnimalsService } from '../../services/animals-service';
 import { AnimalDto } from '../../models/DTOs/animal';
+import { PedigreePanelComponent } from '../pedigree-panel/pedigree-panel.component';
 import { AnimalFichaDto, FichaProgenitorDto } from '../../models/DTOs/animal-ficha';
 
 /** Lo mínimo para ubicar un animal: sirve igual desde una tabla que desde una búsqueda por tatuaje. */
@@ -43,12 +47,22 @@ const EMPTY = '—';
 
 @Component({
   selector: 'app-animal-detail-dialog',
-  imports: [DialogModule, ButtonModule, TagModule, SkeletonModule, LucideAngularModule],
+  imports: [
+    DialogModule,
+    ButtonModule,
+    TagModule,
+    SkeletonModule,
+    LucideAngularModule,
+    TabsModule,
+    NgTemplateOutlet,
+    PedigreePanelComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './animal-detail-dialog.component.html',
 })
 export class AnimalDetailDialogComponent extends BaseComponent {
   private readonly animalsService = inject(AnimalsService);
+  private readonly permissions = inject(PermissionsService);
 
   readonly visible = model(false);
   readonly animalRef = input<AnimalDetailRef | null>(null);
@@ -58,6 +72,9 @@ export class AnimalDetailDialogComponent extends BaseComponent {
 
   readonly pencilIcon = Pencil;
   readonly retryIcon = RotateCw;
+
+  readonly canViewPedigree = computed(() => this.permissions.canView('Animals/Pedigree'));
+  readonly activeTab = signal<string>('ficha');
 
   readonly ficha = signal<AnimalFichaDto | null>(null);
   readonly loading = signal(false);
@@ -174,6 +191,14 @@ export class AnimalDetailDialogComponent extends BaseComponent {
     }
   }
 
+  onTabChange(value: string | number | undefined): void {
+    this.activeTab.set(String(value ?? 'ficha'));
+  }
+
+  closeDialog(): void {
+    this.visible.set(false);
+  }
+
   onEdit(): void {
     const ficha = this.ficha();
     if (ficha) {
@@ -185,6 +210,7 @@ export class AnimalDetailDialogComponent extends BaseComponent {
   private load(ref: AnimalDetailRef): void {
     this.request?.unsubscribe();
     this.loadedKey = `${ref.cod_finca}/${ref.cod_animal}`;
+    this.activeTab.set('ficha');
     this.ficha.set(null);
     this.error.set(null);
     this.loading.set(true);

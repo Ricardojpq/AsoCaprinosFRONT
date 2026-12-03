@@ -1,0 +1,63 @@
+<ng-template #body>
+  <span class="flex min-w-0 items-center gap-1.5">
+    @if (cell().node) {
+      <i class="pi shrink-0 text-sm" [class]="cell().isMale ? 'pi-mars ped-icon-male' : 'pi-venus ped-icon-female'" aria-hidden="true"></i>
+    }
+    <span class="ped-ellipsis flex-1 text-sm font-semibold leading-5" [class.text-muted-color]="!cell().node" [attr.title]="cell().title">{{ cell().title }}</span>
+    @if (compact() && cell().stateChip) {
+      <span class="ped-chip" [class]="chipClass()">{{ cell().stateChip }}</span>
+    }
+  </span>
+  @if (cell().code) {
+    <span class="ped-ellipsis text-xs tabular-nums text-muted-color">{{ cell().code }}</span>
+  }
+  @if (!compact()) {
+    @if (cell().detail) {
+      <span class="ped-ellipsis text-xs tabular-nums text-muted-color" [attr.title]="cell().detail">{{ cell().detail }}</span>
+    }
+    @if (cell().lineage || cell().stateChip) {
+      <span class="flex min-w-0 items-center gap-1.5">
+        <span class="ped-ellipsis flex-1 text-xs tabular-nums text-muted-color">{{ cell().lineage }}</span>
+        @if (cell().stateChip) {
+          <span class="ped-chip" [class]="chipClass()">{{ cell().stateChip }}</span>
+        }
+      </span>
+    }
+  }
+  @if (cell().hasMore) {
+    <span class="ped-more" title="Tiene más ancestros: céntrate en este animal para verlos" aria-hidden="true">
+      <i class="pi pi-angle-double-right"></i>
+    </span>
+  }
+</ng-template>
+
+@if (cell().interactive) {
+  <button
+    type="button"
+    class="ped-node ped-node-button"
+    [class]="lineClass()"
+    [class.ped-selected]="selected()"
+    [attr.aria-current]="selected() ? 'true' : null"
+    [style.left.px]="cell().x"
+    [style.top.px]="cell().y"
+    [style.width.px]="size().width"
+    [style.height.px]="size().height"
+    [attr.aria-label]="cell().ariaLabel"
+    (click)="activate.emit(cell())">
+    <ng-container [ngTemplateOutlet]="body" />
+  </button>
+} @else {
+  <div
+    class="ped-node"
+    [class]="lineClass()"
+    [class.ped-dashed]="dashed()"
+    [class.ped-unknown]="!cell().node"
+    [style.left.px]="cell().x"
+    [style.top.px]="cell().y"
+    [style.width.px]="size().width"
+    [style.height.px]="size().height"
+    role="group"
+    [attr.aria-label]="cell().ariaLabel">
+    <ng-container [ngTemplateOutlet]="body" />
+  </div>
+}

@@ -8,12 +8,18 @@ export type PedigreeEstado = 'EN_FINCA' | 'VENDIDO' | 'FALLECIDO' | 'EXTERNO';
 
 export interface PedigreeNode {
   id: number | null;
-  cod_finca: number;
-  cod_animal: string;
+  cod_finca: number | null;
+  cod_animal: string | null;
   nomb_animal: string | null;
   sexo: 'M' | 'H' | null;
   fec_nacim: string | null;
   nomb_raza: string | null;
+  tatuaje?: string | null;
+  nro_registro?: string | null;
+  nomb_sangre?: string | null;
+  porcen_sangre?: number | string | null;
+  nomb_finca?: string | null;
+  abr_finca?: string | null;
   estado: PedigreeEstado;
   coef_consanguinidad: number | null;
   cod_padre: string | null;
@@ -25,8 +31,4 @@ export interface PedigreeNode {
   metricas: PedigreeMetric[];
   padre?: PedigreeNode | null;
   madre?: PedigreeNode | null;
-}
-
-export interface UpdateInbreedingPayload {
-  coef_consanguinidad: number;
 }
