@@ -8,6 +8,7 @@ import { DialogModule } from 'primeng/dialog';
 import { ToolbarModule } from 'primeng/toolbar';
 import { TagModule } from 'primeng/tag';
 import { SelectModule } from 'primeng/select';
+import { CheckboxModule } from 'primeng/checkbox';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { AnimalDto } from '../../models/DTOs/animal';
@@ -28,6 +29,7 @@ import { LucideAngularModule, Search } from 'lucide-angular';
     ToolbarModule,
     TagModule,
     SelectModule,
+    CheckboxModule,
     IconFieldModule,
     InputIconModule,
     LucideAngularModule
@@ -40,6 +42,7 @@ export class AnimalSelectionTable implements OnInit, OnChanges, OnDestroy {
   @Input() title: string = 'Seleccionar Animal';
   @Input() excludeAnimalId: string = ''; // Para excluir el animal actual
   @Input() sexFilter: 'H' | 'M' | '' = ''; // Filtro por sexo (para padre/madre)
+  @Input() includeInactive: boolean = false;
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() animalSelected = new EventEmitter<AnimalDto>();
 
@@ -58,13 +61,6 @@ export class AnimalSelectionTable implements OnInit, OnChanges, OnDestroy {
   private searchSubject$ = new BehaviorSubject<string>('');
   private destroy$ = new Subject<void>();
   globalFilterValue = '';
-
-  // Opciones de filtros
-  statusOptions = [
-    { label: 'Todos', value: '' },
-    { label: 'Activo', value: 'A' },
-    { label: 'Inactivo', value: 'I' }
-  ];
 
   fincaOptions: Array<{label: string, value: string}> = [];
   loadingFincas = false;
@@ -102,6 +98,12 @@ export class AnimalSelectionTable implements OnInit, OnChanges, OnDestroy {
     if (this.sexFilter) {
       this.filters.sexo_animal = this.sexFilter;
     }
+    this.filters.estatus = this.includeInactive ? '' : 'A';
+  }
+
+  onIncludeInactiveChange() {
+    this.filters.estatus = this.includeInactive ? '' : 'A';
+    this.onFilterChange();
   }
 
   ngOnChanges(changes: SimpleChanges) {
@@ -206,7 +208,7 @@ export class AnimalSelectionTable implements OnInit, OnChanges, OnDestroy {
     this.page = 1; // Reset pagination
     this.filters = {
       sexo_animal: this.sexFilter, // Mantener filtro de sexo si existe
-      estatus: 'A',
+      estatus: this.includeInactive ? '' : 'A',
       cod_finca: undefined as string | undefined
     };
     this.searchSubject$.next('');

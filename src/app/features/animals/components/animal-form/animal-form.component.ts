@@ -1,4 +1,4 @@
-import { Component, DestroyRef, effect, input, output, OnInit, inject, computed, signal } from '@angular/core';
+import { Component, DestroyRef, effect, input, output, OnInit, inject, computed, signal, untracked, Signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -19,6 +19,14 @@ import { FincaDto } from '../../../farms/models/finca.dto';
 import { FarmsService } from '../../../farms/Services/farms-service';
 import { FarmContextService } from '../../../../core/services/farm-context.service';
 import { parseDateLocal } from '../../../../core/utils/date-utils';
+import { AnimalsService } from '../../services/animals-service';
+import { ParentLinks } from './parent-links';
+import { buildParentPayload, withoutNulls } from '../../utils/parent-payload';
+import { PARENT_ROLES, ParentRole } from '../../utils/parent-roles';
+import { ParentPickerCardComponent } from '../parent-picker-card/parent-picker-card.component';
+import { GenealogyPreviewComponent } from '../genealogy-preview/genealogy-preview.component';
+import { PreviewChild } from '../genealogy-preview/preview-tree';
+import { previewChildSignal } from './preview-child';
 
 @Component({
   selector: 'app-animal-form',
@@ -33,6 +41,8 @@ import { parseDateLocal } from '../../../../core/utils/date-utils';
     DatePickerModule,
     TextareaModule,
     TabsModule,
+    ParentPickerCardComponent,
+    GenealogyPreviewComponent,
   ],
   templateUrl: './animal-form.component.html',
   styleUrl: './animal-form.component.css'
@@ -41,6 +51,11 @@ export class AnimalFormComponent implements OnInit {
   private fb = inject(FormBuilder);
   private fincaContextService = inject(FarmContextService);
   private farmsService = inject(FarmsService);
+  private animalsService = inject(AnimalsService);
+
+  readonly parentRoles = PARENT_ROLES;
+  parents!: ParentLinks;
+  previewChild!: Signal<PreviewChild>;
 
   // Inputs
   readonly animal = input<AnimalDto | null>(null);
@@ -57,6 +72,8 @@ export class AnimalFormComponent implements OnInit {
   readonly onSelectPropietario = output<void>();
   readonly onSelectPadre = output<void>();
   readonly onSelectMadre = output<void>();
+  readonly onClearPadre = output<void>();
+  readonly onClearMadre = output<void>();
 
   animalForm!: FormGroup;
   private readonly sexo = signal<string | null>('M');
@@ -71,12 +88,14 @@ export class AnimalFormComponent implements OnInit {
 
   constructor() {
     this.initializeForm();
+    this.parents = new ParentLinks(this.animalForm, this.animalsService, this.destroyRef, role => this.emitParentCleared(role));
+    this.previewChild = previewChildSignal(this.animalForm);
 
     // Effect para cargar datos cuando se edita
     effect(() => {
       const animalData = this.animal();
       if (animalData && this.isEditMode()) {
-        this.loadAnimalData(animalData);
+        untracked(() => this.loadAnimalData(animalData));
       }
     });
 
@@ -84,11 +103,7 @@ export class AnimalFormComponent implements OnInit {
     effect(() => {
       const padre = this.selectedPadre();
       if (padre) {
-        this.animalForm.patchValue({
-          cod_finca_padre: padre.cod_finca,
-          cod_padre: padre.cod_animal,
-          nombre_padre: padre.nomb_animal
-        });
+        untracked(() => this.parents.assign('padre', padre));
       }
     });
 
@@ -96,11 +111,7 @@ export class AnimalFormComponent implements OnInit {
     effect(() => {
       const madre = this.selectedMadre();
       if (madre) {
-        this.animalForm.patchValue({
-          cod_finca_madre: madre.cod_finca,
-          cod_madre: madre.cod_animal,
-          nombre_madre: madre.nomb_animal
-        });
+        untracked(() => this.parents.assign('madre', madre));
       }
     });
 
@@ -195,7 +206,8 @@ export class AnimalFormComponent implements OnInit {
       // === GENEALOGÍA ===
       cod_finca_padre: [null],
       cod_padre: [''],
-      nombre_padre: [''],
+      nombre_padre: ['', [Validators.maxLength(100)]],
+      tatuaje_padre: ['', [Validators.maxLength(50)]],
       cri_padre: [''],
       nro_reg_padre: [''],
       cod_aso_padre: [''],
@@ -204,7 +216,8 @@ export class AnimalFormComponent implements OnInit {
 
       cod_finca_madre: [null],
       cod_madre: [''],
-      nombre_madre: [''],
+      nombre_madre: ['', [Validators.maxLength(100)]],
+      tatuaje_madre: ['', [Validators.maxLength(50)]],
       cri_madre: [''],
       nro_reg_madre: [''],
       cod_aso_madre: [''],
@@ -299,6 +312,7 @@ export class AnimalFormComponent implements OnInit {
     });
 
     this.loadBreederFarmName(animal);
+    this.parents.load(animal);
 
     // Deshabilitar campos que no se pueden editar
     this.animalForm.get('cod_finca')?.disable();
@@ -426,6 +440,9 @@ export class AnimalFormComponent implements OnInit {
     if (formValue.cod_padre) dto.cod_padre = formValue.cod_padre;
     if (formValue.cod_finca_madre) dto.cod_finca_madre = formValue.cod_finca_madre;
     if (formValue.cod_madre) dto.cod_madre = formValue.cod_madre;
+    for (const role of PARENT_ROLES) {
+      Object.assign(dto, withoutNulls(buildParentPayload(formValue, role)));
+    }
     if (formValue.cod_corral) dto.cod_corral = formValue.cod_corral;
     if (formValue.tatuaje?.trim()) dto.tatuaje = formValue.tatuaje.trim();
     if (formValue.observac?.trim()) dto.observac = formValue.observac.trim();
@@ -469,6 +486,11 @@ export class AnimalFormComponent implements OnInit {
     for (const field of ['cod_corral', 'tatuaje', 'observac', 'peso_actual', 'peso_al_nacer', 'peso_destete', 'fec_destete']) {
       if (this.animalForm.get(field)?.dirty) updateData[field] ??= null;
       else delete updateData[field];
+    }
+    for (const role of PARENT_ROLES) {
+      const parent = buildParentPayload(formValue, role);
+      if (this.parents.isTouched(role)) Object.assign(updateData, parent);
+      else Object.keys(parent).forEach(field => delete updateData[field]);
     }
     // El sexo decide si el corral es compatible: si cambió, el API debe revalidarlo.
     if (this.animalForm.get('sexo_animal')?.dirty) updateData.cod_corral = formValue.cod_corral || null;
@@ -542,6 +564,20 @@ export class AnimalFormComponent implements OnInit {
    */
   selectPropietario(): void {
     this.onSelectPropietario.emit();
+  }
+
+  selectParent(role: ParentRole): void {
+    if (role === 'padre') this.selectPadre();
+    else this.selectMadre();
+  }
+
+  clearParent(role: ParentRole): void {
+    this.parents.clear(role);
+  }
+
+  private emitParentCleared(role: ParentRole): void {
+    if (role === 'padre') this.onClearPadre.emit();
+    else this.onClearMadre.emit();
   }
 
   /**

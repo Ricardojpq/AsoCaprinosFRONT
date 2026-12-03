@@ -32,9 +32,18 @@
     [sortOrder]="state.sortOrder()"
     (onLazyLoad)="onTableLazyLoad($event)"
     (onView)="onViewAnimal($event)"
+    (onPedigree)="onViewPedigree($event)"
     (onEdit)="onEditAnimal($event)"
     (onDelete)="onDeleteAnimal($event)"
   />
+
+  @if (pedigreeAnimal) {
+    <app-pedigree-drawer
+      [animalRef]="pedigreeAnimal"
+      (closed)="pedigreeAnimal = null"
+      (openRecord)="onOpenRecordFromPedigree()"
+    />
+  }
 
   <!-- Ficha de consulta -->
   <app-animal-detail-dialog
@@ -68,6 +77,8 @@
         (onSelectPropietario)="onSelectPropietario()"
         (onSelectPadre)="onSelectPadre()"
         (onSelectMadre)="onSelectMadre()"
+        (onClearPadre)="selectedPadre = null"
+        (onClearMadre)="selectedMadre = null"
       />
     </p-dialog>
   }
@@ -93,6 +104,8 @@
     [visible]="showPadreDialog"
     [title]="'Seleccionar Padre (Macho)'"
     [sexFilter]="'M'"
+    [excludeAnimalId]="editingAnimalId"
+    [includeInactive]="true"
     (visibleChange)="showPadreDialog = $event"
     (animalSelected)="onPadreSelected($event)"
   />
@@ -102,6 +115,8 @@
     [visible]="showMadreDialog"
     [title]="'Seleccionar Madre (Hembra)'"
     [sexFilter]="'H'"
+    [excludeAnimalId]="editingAnimalId"
+    [includeInactive]="true"
     (visibleChange)="showMadreDialog = $event"
     (animalSelected)="onMadreSelected($event)"
   />

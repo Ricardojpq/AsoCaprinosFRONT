@@ -18,10 +18,13 @@ import { AnimalToolbarComponent } from './components/animal-toolbar/animal-toolb
 import { AnimalFiltersComponent } from './components/animal-filters/animal-filters.component';
 import { FarmsTableComponent } from './components/farms-table/farms-table.component';
 import { AnimalDetailDialogComponent } from './components/animal-detail-dialog/animal-detail-dialog.component';
+import { PedigreeDrawerComponent } from './components/pedigree-drawer/pedigree-drawer.component';
 import { AnimalDto, AnimalCreateDto, AnimalUpdateDto } from './models';
 import { CatalogOptions } from './models/interfaces';
 import { AnimalsService } from './services/animals-service';
 import { AppError } from '@core/errors/app-errors';
+import { validateParentCandidate } from './utils/parent-validation';
+import { ParentRole } from './utils/parent-roles';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
@@ -44,7 +47,8 @@ import { environment } from '../../../environments/environment';
        FarmsTableComponent,
        AnimalSelectionTable,
        AnimalFiltersComponent,
-       AnimalDetailDialogComponent
+       AnimalDetailDialogComponent,
+       PedigreeDrawerComponent
 ],
 })
 export class Animals implements OnInit, OnDestroy, CanComponentDeactivate {
@@ -77,6 +81,8 @@ export class Animals implements OnInit, OnDestroy, CanComponentDeactivate {
   // Ficha de consulta
   showDetailDialog = false;
   detailAnimal: AnimalDto | null = null;
+
+  pedigreeAnimal: AnimalDto | null = null;
 
   get dialogVisible(): boolean {
     return this.state.dialogVisible();
@@ -299,12 +305,24 @@ export class Animals implements OnInit, OnDestroy, CanComponentDeactivate {
       this.loadCatalogs();
     }
     this.selectedFincaCriador = null;
+    this.selectedPadre = null;
+    this.selectedMadre = null;
     this.state.openNewDialog();
   }
 
   /**
    * Abre el diálogo para editar un animal
    */
+  onViewPedigree(animal: AnimalDto): void {
+    this.pedigreeAnimal = animal;
+  }
+
+  onOpenRecordFromPedigree(): void {
+    if (this.pedigreeAnimal) {
+      this.onViewAnimal(this.pedigreeAnimal);
+    }
+  }
+
   onViewAnimal(animal: AnimalDto): void {
     this.detailAnimal = animal;
     this.showDetailDialog = true;
@@ -323,6 +341,8 @@ export class Animals implements OnInit, OnDestroy, CanComponentDeactivate {
       this.loadCatalogs();
     }
     this.selectedFincaCriador = null;
+    this.selectedPadre = null;
+    this.selectedMadre = null;
     this.state.openEditDialog(animal);
   }
 
@@ -546,6 +566,8 @@ export class Animals implements OnInit, OnDestroy, CanComponentDeactivate {
       return;
     }
 
+    if (this.rejectParent(animal, 'padre')) return;
+
     this.selectedPadre = animal;
     this.showPadreDialog = false;
     
@@ -570,6 +592,8 @@ export class Animals implements OnInit, OnDestroy, CanComponentDeactivate {
       return;
     }
 
+    if (this.rejectParent(animal, 'madre')) return;
+
     this.selectedMadre = animal;
     this.showMadreDialog = false;
     
@@ -578,6 +602,26 @@ export class Animals implements OnInit, OnDestroy, CanComponentDeactivate {
       summary: 'Madre Seleccionada',
       detail: `Madre: ${animal.nomb_animal}`
     });
+  }
+
+  get editingAnimalId(): string {
+    const animal = this.state.isEditMode() ? this.state.selectedAnimal() : null;
+    return animal ? `${animal.cod_finca}-${animal.cod_animal}` : '';
+  }
+
+  private rejectParent(candidate: AnimalDto, role: ParentRole): boolean {
+    const form = this.animalFormComponent?.animalForm.getRawValue();
+    const own = this.state.isEditMode() ? this.state.selectedAnimal() : null;
+    const other: ParentRole = role === 'padre' ? 'madre' : 'padre';
+    const detail = validateParentCandidate({
+      role,
+      candidate,
+      ownCode: own?.cod_animal ?? form?.cod_animal,
+      ownBirth: form?.fec_nacim,
+      otherParent: { cod_finca: form?.[`cod_finca_${other}`], cod_animal: form?.[`cod_${other}`] }
+    });
+    if (detail) this.messageService.add({ severity: 'warn', summary: 'Advertencia', detail });
+    return !!detail;
   }
 
   /**

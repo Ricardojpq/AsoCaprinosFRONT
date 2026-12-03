@@ -42,16 +42,16 @@
           class="w-20rem"
         />
 
-        <!-- Filtro por estatus -->
-        <p-select
-          [(ngModel)]="filters.estatus"
-          [options]="statusOptions"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Estatus"
-          (onChange)="onFilterChange()"
-          class="w-8rem"
-        />
+        <!-- Incluir vendidos y fallecidos -->
+        <div class="flex items-center gap-2">
+          <p-checkbox
+            inputId="include-inactive"
+            [(ngModel)]="includeInactive"
+            [binary]="true"
+            (onChange)="onIncludeInactiveChange()"
+          />
+          <label for="include-inactive" class="text-color cursor-pointer">Incluir vendidos y fallecidos</label>
+        </div>
 
         <!-- Botón limpiar filtros -->
         <p-button 

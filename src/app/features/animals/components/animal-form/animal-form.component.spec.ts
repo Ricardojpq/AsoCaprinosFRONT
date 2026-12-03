@@ -1,11 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpRequest, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { AnimalFormComponent } from './animal-form.component';
 import { FarmContextService } from '@core/services/farm-context.service';
 import { MessageService } from 'primeng/api';
 import { signal } from '@angular/core';
+import { AnimalDto } from '../../models/DTOs/animal';
 
 describe('AnimalFormComponent', () => {
   let component: AnimalFormComponent;
@@ -72,6 +73,46 @@ describe('AnimalFormComponent', () => {
     expect(dto.cod_corral).toBeNull();
     expect('tatuaje' in dto).toBeFalse();
     expect('cod_animal' in dto).toBeFalse();
+  });
+
+  it('should send null for parents that were removed when updating', () => {
+    fixture.componentRef.setInput('isEditMode', true);
+    component.animalForm.patchValue({ ...required, cod_finca_padre: 3, cod_padre: 'HLE-M1' });
+    component.clearParent('padre');
+    const dto = emitted();
+    expect(dto).toEqual(jasmine.objectContaining({
+      cod_finca_padre: null, cod_padre: null, nombre_padre: null, tatuaje_padre: null, nro_reg_padre: null
+    }));
+    expect('cod_madre' in dto).toBeFalse();
+  });
+
+  it('should send the external parent as text and drop the link when typing', () => {
+    component.animalForm.patchValue({ ...required, cod_finca_madre: 3, cod_madre: 'HLE-H2' });
+    component.parents.assign('madre', { cod_finca: 3, cod_animal: 'HLE-H2', nomb_animal: 'Luna' } as AnimalDto);
+    component.animalForm.get('nombre_madre')?.setValue('Estrella');
+    component.animalForm.get('tatuaje_madre')?.setValue('E-12');
+    const dto = emitted();
+    expect(dto).toEqual(jasmine.objectContaining({ nombre_madre: 'Estrella', tatuaje_madre: 'E-12' }));
+    expect('cod_madre' in dto).toBeFalse();
+    expect(component.parents.card('madre')).toBeNull();
+  });
+
+  it('should load the linked parent name once when editing, without reloading in a loop', () => {
+    const http = TestBed.inject(HttpTestingController);
+    const isFicha = (req: HttpRequest<unknown>) => req.url.includes('/ficha');
+    fixture.componentRef.setInput('isEditMode', true);
+    fixture.componentRef.setInput('animal', {
+      ...required, cod_finca: 1, cod_animal: 'HLE-H1', cod_finca_padre: 1, cod_padre: 'HLE-M3'
+    } as unknown as AnimalDto);
+    fixture.detectChanges();
+
+    const [ficha, ...extra] = http.match(isFicha);
+    expect(extra.length).toBe(0);
+    ficha.flush({ status: 'success', data: { padre: { registrado: true, cod_finca: 1, cod_animal: 'HLE-M3', nomb_animal: 'Trueno', tatuaje: 'T-1' }, madre: null } });
+    fixture.detectChanges();
+
+    expect(http.match(isFicha).length).toBe(0);
+    expect(component.parents.card('padre')?.name).toBe('Trueno');
   });
 
   it('should offer the corrals compatible with the sex', () => {

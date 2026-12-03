@@ -360,112 +360,27 @@
 
       <!-- TAB 3: Genealogía -->
       <p-tabpanel value="genealogy">
-        <div class="grid grid-cols-1 gap-4 py-4">
-          <!-- Padre -->
-          <section class="surface-sunken p-5">
-            <div class="flex items-center gap-2 mb-4">
-              <span class="inline-flex items-center justify-center size-7 rounded-md bg-blue-500/12 text-blue-600 dark:text-blue-400">
-                <i class="pi pi-mars text-sm"></i>
-              </span>
-              <h3 class="font-semibold text-base m-0">Padre</h3>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1">
-              <div class="field">
-                <label for="cod_finca_padre">Código Finca Padre</label>
-                <input
-                  pInputText
-                  id="cod_finca_padre"
-                  formControlName="cod_finca_padre"
-                  type="number"
-                  class="w-full"
-                  readonly
-                />
-              </div>
-              <div class="field">
-                <label for="cod_padre">Código Padre</label>
-                <input
-                  pInputText
-                  id="cod_padre"
-                  formControlName="cod_padre"
-                  class="w-full"
-                  readonly
-                />
-              </div>
-              <div class="field md:col-span-2 mb-0">
-                <label for="nombre_padre">Nombre Padre</label>
-                <div class="flex gap-2">
-                  <input
-                    pInputText
-                    id="nombre_padre"
-                    formControlName="nombre_padre"
-                    class="flex-1"
-                    placeholder="Ningún padre seleccionado"
-                    readonly
-                  />
-                  <p-button
-                    label="Seleccionar"
-                    icon="pi pi-search"
-                    (onClick)="selectPadre()"
-                    severity="secondary"
-                    [outlined]="true"
-                  />
-                </div>
-              </div>
-            </div>
-          </section>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 py-4">
+          <div class="flex flex-col gap-4">
+            @for (role of parentRoles; track role) {
+              <app-parent-picker-card
+                [role]="role"
+                [form]="animalForm"
+                [card]="parents.card(role)"
+                [hasParent]="parents.hasParent(role)"
+                [externalOpen]="parents.isExternalOpen(role)"
+                (selectParent)="selectParent(role)"
+                (clearParent)="clearParent(role)"
+                (toggleExternal)="parents.toggleExternal(role)"
+              />
+            }
+          </div>
 
-          <!-- Madre -->
-          <section class="surface-sunken p-5">
-            <div class="flex items-center gap-2 mb-4">
-              <span class="inline-flex items-center justify-center size-7 rounded-md bg-pink-500/12 text-pink-600 dark:text-pink-400">
-                <i class="pi pi-venus text-sm"></i>
-              </span>
-              <h3 class="font-semibold text-base m-0">Madre</h3>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1">
-              <div class="field">
-                <label for="cod_finca_madre">Código Finca Madre</label>
-                <input
-                  pInputText
-                  id="cod_finca_madre"
-                  formControlName="cod_finca_madre"
-                  type="number"
-                  class="w-full"
-                  readonly
-                />
-              </div>
-              <div class="field">
-                <label for="cod_madre">Código Madre</label>
-                <input
-                  pInputText
-                  id="cod_madre"
-                  formControlName="cod_madre"
-                  class="w-full"
-                  readonly
-                />
-              </div>
-              <div class="field md:col-span-2 mb-0">
-                <label for="nombre_madre">Nombre Madre</label>
-                <div class="flex gap-2">
-                  <input
-                    pInputText
-                    id="nombre_madre"
-                    formControlName="nombre_madre"
-                    class="flex-1"
-                    placeholder="Ninguna madre seleccionada"
-                    readonly
-                  />
-                  <p-button
-                    label="Seleccionar"
-                    icon="pi pi-search"
-                    (onClick)="selectMadre()"
-                    severity="secondary"
-                    [outlined]="true"
-                  />
-                </div>
-              </div>
-            </div>
-          </section>
+          <app-genealogy-preview
+            [child]="previewChild()"
+            [father]="parents.reference('padre')"
+            [mother]="parents.reference('madre')"
+          />
         </div>
       </p-tabpanel>
 

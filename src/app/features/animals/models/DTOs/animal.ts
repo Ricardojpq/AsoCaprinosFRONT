@@ -23,6 +23,11 @@ export interface AnimalDto {
   cod_lote_potrero?: number;
   cod_finca_madre?: number;
   cod_madre?: number;
+  nombre_padre?: string | null;
+  tatuaje_padre?: string | null;
+  nombre_madre?: string | null;
+  tatuaje_madre?: string | null;
+  finca?: FincaInfo;
   cod_finca_embrion?: number;
   cod_embrion?: number;
   cod_asociacion?: number;

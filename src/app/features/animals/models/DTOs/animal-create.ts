@@ -20,6 +20,10 @@ export interface AnimalCreateDto {
   cod_lote_potrero?: number;
   cod_finca_madre?: number;
   cod_madre?: number;
+  nombre_padre?: string;
+  tatuaje_padre?: string;
+  nombre_madre?: string;
+  tatuaje_madre?: string;
   cod_finca_embrion?: number;
   cod_embrion?: number;
   cod_asociacion?: string;
