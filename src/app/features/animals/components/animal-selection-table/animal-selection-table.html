@@ -20,26 +20,43 @@
           <input 
             type="text" 
             pInputText 
-            placeholder="Buscar animal" 
+            placeholder="Buscar por nombre, código, tatuaje, registro, criador o raza" 
             [(ngModel)]="globalFilterValue"
             (input)="onGlobalFilter($event)"
-            class="w-20rem"
+            class="w-24rem"
           />
         </p-iconfield>
 
-        <!-- Filtro por finca -->
+        <!-- Filtro por finca criadora -->
+        <p-select
+          [(ngModel)]="filters.cod_criador"
+          [options]="fincaOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Todas las fincas criadoras"
+          (onChange)="onFilterChange()"
+          [filter]="true"
+          filterPlaceholder="Buscar finca criadora"
+          [loading]="loadingFincas"
+          [showClear]="true"
+          appendTo="body"
+          class="w-16rem"
+        />
+
+        <!-- Filtro por finca propietaria -->
         <p-select
           [(ngModel)]="filters.cod_finca"
           [options]="fincaOptions"
           optionLabel="label"
           optionValue="value"
-          placeholder="Todas las fincas"
+          placeholder="Todas las fincas propietarias"
           (onChange)="onFilterChange()"
           [filter]="true"
-          filterPlaceholder="Buscar finca"
+          filterPlaceholder="Buscar finca propietaria"
           [loading]="loadingFincas"
           [showClear]="true"
-          class="w-20rem"
+          appendTo="body"
+          class="w-16rem"
         />
 
         <!-- Incluir vendidos y fallecidos -->
@@ -80,7 +97,7 @@
     [rowsPerPageOptions]="[10, 25, 50]"
     [showCurrentPageReport]="true"
     currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} animales"
-    [globalFilterFields]="['criador.nomb_finca', 'cod_animal', 'tatuaje', 'nro_registro_cla', 'reg_intl', 'nomb_animal', 'raza.nomb_raza', 'raza.descripcion', 'estatus']"
+    [globalFilterFields]="['criador.nomb_finca', 'nomb_criador_externo', 'criador_externo', 'cod_animal', 'tatuaje', 'nro_registro_cla', 'reg_intl', 'nomb_animal', 'raza.nomb_raza', 'raza.descripcion', 'estatus']"
     selectionMode="single"
     [(selection)]="selectedAnimal"
     (onRowSelect)="onRowSelect($event)"
@@ -94,11 +111,20 @@
     <!-- Columnas de la tabla -->
     <ng-template pTemplate="header">
       <tr>
+        <th pSortableColumn="criador" style="min-width: 12rem">
+          <div class="flex items-center gap-2">
+            Finca Criadora
+            <p-sortIcon field="criador" />
+          </div>
+        </th>
         <th style="min-width: 12rem">
-          Finca Criadora
+          Finca Propietaria
         </th>
         <th style="min-width: 8rem">
           Código
+        </th>
+        <th style="min-width: 8rem">
+          Tatuaje
         </th>
         <th style="min-width: 10rem">
           Nro. Registro
@@ -107,6 +133,12 @@
           Nombre
         </th>
         <th style="min-width: 10rem">Raza</th>
+        <th pSortableColumn="fec_nacim" style="min-width: 10rem">
+          <div class="flex items-center gap-2">
+            Fecha Nacimiento
+            <p-sortIcon field="fec_nacim" />
+          </div>
+        </th>
         <th style="min-width: 8rem">
           Estatus
         </th>
@@ -117,7 +149,7 @@
       <tr [pSelectableRow]="animal" [pSelectableRowIndex]="rowIndex">
         <td>
           <div class="flex flex-column gap-1">
-            <span class="font-medium text-color">{{ animal.criador?.nomb_finca || 'N/A' }}</span>
+            <span class="font-medium text-color">{{ animal.criador?.nomb_finca || animal.nomb_criador_externo || animal.criador_externo || 'N/A' }}</span>
             @if (animal.criador?.persona) {
               <small class="text-muted-color">
                 {{ animal.criador.persona.nomb_persona }} {{ animal.criador.persona.apell_persona }}
@@ -126,7 +158,20 @@
           </div>
         </td>
         <td>
-          <span class="font-medium text-blue-600 dark:text-blue-400">{{ animal.cod_animal || animal.tatuaje || 'N/A' }}</span>
+          <div class="flex flex-column gap-1">
+            <span class="font-medium text-color">{{ animal.propietario?.nomb_finca || 'N/A' }}</span>
+            @if (animal.propietario?.persona) {
+              <small class="text-muted-color">
+                {{ animal.propietario.persona.nomb_persona }} {{ animal.propietario.persona.apell_persona }}
+              </small>
+            }
+          </div>
+        </td>
+        <td>
+          <span class="font-medium text-blue-600 dark:text-blue-400">{{ animal.cod_animal || 'N/A' }}</span>
+        </td>
+        <td>
+          <span class="font-medium text-color">{{ animal.tatuaje || 'N/A' }}</span>
         </td>
         <td>
           <div class="flex flex-col">
@@ -143,6 +188,18 @@
           <span class="text-sm">{{ animal.raza?.nomb_raza || animal.raza?.descripcion || 'N/A' }}</span>
         </td>
         <td>
+          @if (animal.fec_nacim) {
+            <div class="flex flex-col">
+              <span class="text-sm font-medium">{{ formatBirthDate(animal.fec_nacim) }}</span>
+              @if (formatAge(animal.fec_nacim); as ageLabel) {
+                <small class="text-muted-color">{{ ageLabel }}</small>
+              }
+            </div>
+          } @else {
+            <span class="text-sm text-muted-color">N/A</span>
+          }
+        </td>
+        <td>
           <p-tag 
             [value]="getStatusLabel(animal.estatus || 'A')" 
             [severity]="getStatusSeverity(animal.estatus || 'success')"
@@ -153,7 +210,7 @@
 
     <ng-template pTemplate="emptymessage">
       <tr>
-        <td colspan="6" class="text-center p-4">
+        <td colspan="9" class="text-center p-4">
           <div class="flex flex-column align-items-center gap-2">
             <i class="pi pi-search text-4xl text-muted-color"></i>
             <span class="text-muted-color">No se encontraron animales</span>

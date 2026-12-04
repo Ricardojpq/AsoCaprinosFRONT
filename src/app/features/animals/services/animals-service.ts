@@ -29,6 +29,7 @@ export interface AnimalQueryParams {
   sexo_animal?: string;
   estatus?: string;
   cod_finca?: string;
+  cod_criador?: string;
   search?: string;
   nomb_animal?: string;
   [key: string]: any;
@@ -117,7 +118,11 @@ export class AnimalsService {
     }
   }
 
-  getAnimals$(query: AnimalQueryParams = {}): Observable<LaravelPaginationResponse<AnimalDto>> {
+  getAnimals$(query: AnimalQueryParams = {}, allFarms = false): Observable<LaravelPaginationResponse<AnimalDto>> {
+    if (allFarms) {
+      return this.fetchAnimals(query, undefined);
+    }
+
     // Primero verificar si ya hay finca en localStorage
     const storedFinca = localStorage.getItem('selected_finca');
     if (storedFinca) {

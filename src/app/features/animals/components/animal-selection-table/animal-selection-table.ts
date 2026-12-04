@@ -14,6 +14,9 @@ import { InputIconModule } from 'primeng/inputicon';
 import { AnimalDto } from '../../models/DTOs/animal';
 import { AnimalsService, AnimalQueryParams } from '../../services/animals-service';
 import { FarmsService } from '../../../farms/Services/farms-service';
+import { PermissionsService } from '@core/services/permissions.service';
+import { AuthService } from '@features/auth/services/auth.service';
+import { calcularEdad, parseDateLocal } from '@core/utils/date-utils';
 import { Subject, BehaviorSubject } from 'rxjs';
 import { takeUntil, debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { LucideAngularModule, Search } from 'lucide-angular';
@@ -69,12 +72,15 @@ export class AnimalSelectionTable implements OnInit, OnChanges, OnDestroy {
   filters = {
     sexo_animal: '',
     estatus: 'A', // Solo animales activos por defecto
+    cod_criador: undefined as string | undefined,
     cod_finca: undefined as string | undefined
   };
 
   constructor(
     private animalsService: AnimalsService,
-    private farmsService: FarmsService
+    private farmsService: FarmsService,
+    private permissions: PermissionsService,
+    private authService: AuthService
   ) {}
 
   ngOnInit() {
@@ -115,6 +121,24 @@ export class AnimalSelectionTable implements OnInit, OnChanges, OnDestroy {
   }
 
   loadFarms() {
+    if (!this.permissions.isSuperAdmin()) {
+      const userFincas = this.authService.user()?.fincas ?? [];
+      if (userFincas.length > 0) {
+        this.fincaOptions = userFincas.map(finca => ({
+          label: finca.nomb_finca,
+          value: finca.cod_finca.toString()
+        }));
+        this.loadingFincas = false;
+        return;
+      }
+
+      if (!this.permissions.canConsult('Farms')) {
+        this.fincaOptions = [];
+        this.loadingFincas = false;
+        return;
+      }
+    }
+
     this.loadingFincas = true;
     this.farmsService.getAllActiveFarms$(1000).subscribe({
       next: (fincas) => {
@@ -169,7 +193,7 @@ export class AnimalSelectionTable implements OnInit, OnChanges, OnDestroy {
       // Nota: El backend debería manejar la exclusión, pero por ahora filtramos en frontend
     }
 
-    this.animalsService.getAnimals$(query).subscribe({
+    this.animalsService.getAnimals$(query, true).subscribe({
       next: (response) => {
         let animals = response.data || [];
         
@@ -204,15 +228,19 @@ export class AnimalSelectionTable implements OnInit, OnChanges, OnDestroy {
   }
 
   clearFilters() {
+    const hadSearch = this.searchSubject$.getValue() !== '';
     this.globalFilterValue = '';
     this.page = 1; // Reset pagination
     this.filters = {
       sexo_animal: this.sexFilter, // Mantener filtro de sexo si existe
       estatus: this.includeInactive ? '' : 'A',
+      cod_criador: undefined as string | undefined,
       cod_finca: undefined as string | undefined
     };
     this.searchSubject$.next('');
-    // loadAnimals se llamará automáticamente por el searchSubject subscription
+    if (!hadSearch) {
+      this.loadAnimals();
+    }
   }
 
   onRowSelect(event: any) {
@@ -268,6 +296,32 @@ export class AnimalSelectionTable implements OnInit, OnChanges, OnDestroy {
     if (!codFinca) return '';
     const finca = this.fincaOptions.find(f => f.value === codFinca);
     return finca?.label || '';
+  }
+
+  formatBirthDate(fecNacim?: string | null): string {
+    if (!fecNacim) return 'N/A';
+    const date = parseDateLocal(fecNacim.slice(0, 10));
+    if (Number.isNaN(date.getTime())) return 'N/A';
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    return `${day}/${month}/${date.getFullYear()}`;
+  }
+
+  /** Edad para el listado: "12 años 2 meses", "7 meses" o "12 días". */
+  formatAge(fecNacim?: string | null): string {
+    if (!fecNacim) return '';
+    const dateStr = fecNacim.slice(0, 10);
+    const parsed = parseDateLocal(dateStr);
+    if (Number.isNaN(parsed.getTime())) return '';
+    const { years, months, days } = calcularEdad(dateStr);
+    if (years > 0) {
+      const yearsText = `${years} ${years === 1 ? 'año' : 'años'}`;
+      return months > 0 ? `${yearsText} ${months} ${months === 1 ? 'mes' : 'meses'}` : yearsText;
+    }
+    if (months > 0) {
+      return `${months} ${months === 1 ? 'mes' : 'meses'}`;
+    }
+    return `${Math.max(0, days)} ${days === 1 ? 'día' : 'días'}`;
   }
 }
 
