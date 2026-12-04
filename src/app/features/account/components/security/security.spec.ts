@@ -49,5 +49,11 @@ describe('Security', () => {
     });
     expect(component.f['newPassword'].valid).toBeTrue();
     expect(component.passwordForm.valid).toBeTrue();
+
+    component.passwordForm.patchValue({ newPassword: 'Password2!' });
+    expect(component.f['confirmPassword'].hasError('passwordMismatch')).toBeTrue();
+    component.passwordForm.patchValue({ confirmPassword: 'Password2!' });
+    expect(component.f['confirmPassword'].hasError('passwordMismatch')).toBeFalse();
+    expect(component.passwordForm.valid).toBeTrue();
   });
 });

@@ -72,12 +72,19 @@ export class Security {
   private passwordMatchValidator(form: FormGroup) {
     const newPassword = form.get('newPassword');
     const confirmPassword = form.get('confirmPassword');
-    
-    if (newPassword && confirmPassword && newPassword.value !== confirmPassword.value) {
-      confirmPassword.setErrors({ passwordMismatch: true });
-      return { passwordMismatch: true };
+
+    if (newPassword && confirmPassword) {
+      if (newPassword.value !== confirmPassword.value) {
+        confirmPassword.setErrors({ ...(confirmPassword.errors ?? {}), passwordMismatch: true });
+        return { passwordMismatch: true };
+      }
+
+      if (confirmPassword.hasError('passwordMismatch')) {
+        const { passwordMismatch: _, ...rest } = confirmPassword.errors ?? {};
+        confirmPassword.setErrors(Object.keys(rest).length ? rest : null);
+      }
     }
-    
+
     return null;
   }
 
