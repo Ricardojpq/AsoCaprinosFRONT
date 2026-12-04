@@ -232,9 +232,9 @@ export class AnimalFormComponent implements OnInit {
 
       // === TATUAJES E IDENTIFICACIÓN ===
       tatuaje: [''],
-      tatuaje_oreja_izq: [''],
-      tatuaje_oreja_der: [''],
-      tatuaje_cola: [''],
+      tatuaje_oreja_izq: ['', [Validators.maxLength(11)]],
+      tatuaje_oreja_der: ['', [Validators.maxLength(11)]],
+      tatuaje_cola: ['', [Validators.maxLength(11)]],
 
       // === REPRODUCCIÓN ===
       tipo_concepcion: ['M'],
@@ -445,6 +445,10 @@ export class AnimalFormComponent implements OnInit {
     }
     if (formValue.cod_corral) dto.cod_corral = formValue.cod_corral;
     if (formValue.tatuaje?.trim()) dto.tatuaje = formValue.tatuaje.trim();
+    for (const field of ['tatuaje_oreja_izq', 'tatuaje_oreja_der', 'tatuaje_cola', 'info_orejas', 'info_cuernos', 'tipo_registro', 'aretes']) {
+      const value = formValue[field]?.trim();
+      if (value) dto[field] = value;
+    }
     if (formValue.observac?.trim()) dto.observac = formValue.observac.trim();
     for (const field of ['peso_actual', 'peso_al_nacer', 'peso_destete']) {
       if (formValue[field]) dto[field] = formValue[field];
@@ -483,7 +487,7 @@ export class AnimalFormComponent implements OnInit {
     updateData.nomb_criador_externo = externalBreeder ? formValue.nomb_criador_externo?.trim() || null : null;
     updateData.reg_intl = formValue.reg_intl?.trim() || null;
     // Solo viaja lo que el usuario cambió; lo que vació va como null.
-    for (const field of ['cod_corral', 'tatuaje', 'observac', 'peso_actual', 'peso_al_nacer', 'peso_destete', 'fec_destete']) {
+    for (const field of ['cod_corral', 'tatuaje', 'tatuaje_oreja_izq', 'tatuaje_oreja_der', 'tatuaje_cola', 'info_orejas', 'info_cuernos', 'tipo_registro', 'aretes', 'observac', 'peso_actual', 'peso_al_nacer', 'peso_destete', 'fec_destete']) {
       if (this.animalForm.get(field)?.dirty) updateData[field] ??= null;
       else delete updateData[field];
     }

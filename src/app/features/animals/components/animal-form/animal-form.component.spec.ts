@@ -123,4 +123,60 @@ describe('AnimalFormComponent', () => {
     component.animalForm.patchValue({ sexo_animal: 'H' });
     expect(component.filteredCorrales().map(c => c.label)).toEqual(['HEMBRAS', 'CRIAS', 'GENERAL']);
   });
+
+  it('should include the 7 additional identification fields when creating and clear them as null when emptied on update', () => {
+    const extraFields = {
+      tatuaje_oreja_izq: ' IZQ-1 ',
+      tatuaje_oreja_der: ' DER-2 ',
+      tatuaje_cola: ' COL-3 ',
+      info_orejas: ' Pendulares ',
+      info_cuernos: ' Descornado ',
+      tipo_registro: ' Puro ',
+      aretes: ' AR-10 ',
+    };
+    component.animalForm.patchValue({ ...required, ...extraFields });
+    const createDto = emitted();
+    expect(createDto).toEqual(jasmine.objectContaining({
+      tatuaje_oreja_izq: 'IZQ-1',
+      tatuaje_oreja_der: 'DER-2',
+      tatuaje_cola: 'COL-3',
+      info_orejas: 'Pendulares',
+      info_cuernos: 'Descornado',
+      tipo_registro: 'Puro',
+      aretes: 'AR-10',
+    }));
+
+    fixture.componentRef.setInput('isEditMode', true);
+    for (const field of ['tatuaje_oreja_izq', 'info_orejas', 'aretes']) {
+      const control = component.animalForm.get(field)!;
+      control.setValue('');
+      control.markAsDirty();
+    }
+    const updateDto = emitted();
+    expect(updateDto.tatuaje_oreja_izq).toBeNull();
+    expect(updateDto.info_orejas).toBeNull();
+    expect(updateDto.aretes).toBeNull();
+    expect('tatuaje_oreja_der' in updateDto).toBeFalse();
+  });
+
+  it('should enforce maxLength 11 on ear/tail tattoos and 200 on info/aretes/tipo_registro', () => {
+    component.animalForm.patchValue({
+      ...required,
+      tatuaje_oreja_izq: '123456789012',
+      tatuaje_oreja_der: '123456789012',
+      tatuaje_cola: '123456789012',
+      info_orejas: 'a'.repeat(201),
+      info_cuernos: 'b'.repeat(201),
+      tipo_registro: 'c'.repeat(201),
+      aretes: 'd'.repeat(201),
+    });
+    component.onSubmit();
+
+    for (const field of ['tatuaje_oreja_izq', 'tatuaje_oreja_der', 'tatuaje_cola']) {
+      expect(component.getErrorMessage(field)).toBe('Máximo 11 caracteres');
+    }
+    for (const field of ['info_orejas', 'info_cuernos', 'tipo_registro', 'aretes']) {
+      expect(component.getErrorMessage(field)).toBe('Máximo 200 caracteres');
+    }
+  });
 });

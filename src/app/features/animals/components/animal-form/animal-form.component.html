@@ -406,8 +406,13 @@
               pInputText
               id="tatuaje_oreja_izq"
               formControlName="tatuaje_oreja_izq"
+              maxlength="11"
               class="w-full"
+              [class.ng-invalid]="hasError('tatuaje_oreja_izq')"
             />
+            @if (hasError('tatuaje_oreja_izq')) {
+              <small class="field-error">{{ getErrorMessage('tatuaje_oreja_izq') }}</small>
+            }
           </div>
 
           <!-- Tatuaje Oreja Derecha -->
@@ -417,8 +422,13 @@
               pInputText
               id="tatuaje_oreja_der"
               formControlName="tatuaje_oreja_der"
+              maxlength="11"
               class="w-full"
+              [class.ng-invalid]="hasError('tatuaje_oreja_der')"
             />
+            @if (hasError('tatuaje_oreja_der')) {
+              <small class="field-error">{{ getErrorMessage('tatuaje_oreja_der') }}</small>
+            }
           </div>
 
           <!-- Tatuaje Cola -->
@@ -428,8 +438,77 @@
               pInputText
               id="tatuaje_cola"
               formControlName="tatuaje_cola"
+              maxlength="11"
               class="w-full"
+              [class.ng-invalid]="hasError('tatuaje_cola')"
             />
+            @if (hasError('tatuaje_cola')) {
+              <small class="field-error">{{ getErrorMessage('tatuaje_cola') }}</small>
+            }
+          </div>
+
+          <!-- Aretes -->
+          <div class="field">
+            <label for="aretes">Aretes</label>
+            <input
+              pInputText
+              id="aretes"
+              formControlName="aretes"
+              maxlength="200"
+              class="w-full"
+              [class.ng-invalid]="hasError('aretes')"
+            />
+            @if (hasError('aretes')) {
+              <small class="field-error">{{ getErrorMessage('aretes') }}</small>
+            }
+          </div>
+
+          <!-- Tipo de Registro -->
+          <div class="field">
+            <label for="tipo_registro">Tipo de Registro</label>
+            <input
+              pInputText
+              id="tipo_registro"
+              formControlName="tipo_registro"
+              maxlength="200"
+              class="w-full"
+              [class.ng-invalid]="hasError('tipo_registro')"
+            />
+            @if (hasError('tipo_registro')) {
+              <small class="field-error">{{ getErrorMessage('tipo_registro') }}</small>
+            }
+          </div>
+
+          <!-- Información de Orejas -->
+          <div class="field">
+            <label for="info_orejas">Información de Orejas</label>
+            <input
+              pInputText
+              id="info_orejas"
+              formControlName="info_orejas"
+              maxlength="200"
+              class="w-full"
+              [class.ng-invalid]="hasError('info_orejas')"
+            />
+            @if (hasError('info_orejas')) {
+              <small class="field-error">{{ getErrorMessage('info_orejas') }}</small>
+            }
+          </div>
+
+          <!-- Información de Cuernos -->
+          <div class="field">
+            <label for="info_cuernos">Información de Cuernos</label>
+            <input
+              pInputText
+              id="info_cuernos"
+              formControlName="info_cuernos"
+              maxlength="200"
+              class="w-full"
+              [class.ng-invalid]="hasError('info_cuernos')"
+            />
+            @if (hasError('info_cuernos')) {
+              <small class="field-error">{{ getErrorMessage('info_cuernos') }}</small>
+            }
           </div>
 
           <!-- Código Asociación -->

@@ -118,9 +118,9 @@ export interface AnimalUpdateDto {
   p_sangre?: string;
   estatus_ubicacion?: string;
   estatus_condicion?: string;
-  tatuaje_oreja_izq?: string;
-  tatuaje_oreja_der?: string;
-  tatuaje_cola?: string;
+  tatuaje_oreja_izq?: string | null;
+  tatuaje_oreja_der?: string | null;
+  tatuaje_cola?: string | null;
   fec_egreso?: string;
   alerta_peso?: string;
   var_padre?: string;
@@ -162,10 +162,10 @@ export interface AnimalUpdateDto {
   imagen?: string;
   
   // Nuevos campos añadidos
-  info_orejas?: string;
-  info_cuernos?: string;
-  tipo_registro?: string;
-  aretes?: string;
+  info_orejas?: string | null;
+  info_cuernos?: string | null;
+  tipo_registro?: string | null;
+  aretes?: string | null;
   reg_intl?: string | null;
   puntuacion?: string;
   
