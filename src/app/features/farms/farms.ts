@@ -60,6 +60,7 @@ import { Popover, PopoverModule } from 'primeng/popover';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { MembersTable, SocioSelectionDto } from './components/members-table/members-table';
+import { formatDateLocal, parseDateLocal } from '../../core/utils/date-utils';
 
 @Component({
   selector: 'app-farms',
@@ -203,8 +204,8 @@ export class Farms implements OnInit, OnDestroy {
       cod_empresa: [1, [Validators.required]],
       direccion: ['', [Validators.required, Validators.maxLength(100)]],
       nomb_finca: ['', [Validators.required, Validators.maxLength(50)]],
-      fec_inicio: [new Date(), [Validators.required]],
-      fec_actualizacion: [new Date(), [Validators.required]],
+      fec_inicio: [parseDateLocal(formatDateLocal(new Date())), [Validators.required]],
+      fec_actualizacion: [parseDateLocal(formatDateLocal(new Date())), [Validators.required]],
       estatus_finca: ['A', [Validators.required, Validators.maxLength(1)]],
 
       // Opcional: al registrar una finca casi nunca se tiene todavía la foto
@@ -524,8 +525,8 @@ export class Farms implements OnInit, OnDestroy {
       ced_propietario: '',
       cel_propietrio: '',
       email_propietario: '',
-      fec_inicio: new Date(),
-      fec_actualizacion: new Date(),
+      fec_inicio: parseDateLocal(formatDateLocal(new Date())),
+      fec_actualizacion: parseDateLocal(formatDateLocal(new Date())),
       hierro: '',
       tipo_ganaderia: '',
       tipo_sistema: '',
@@ -871,6 +872,8 @@ export class Farms implements OnInit, OnDestroy {
     const { admin_nombre, admin_apellido, admin_email, ...restoFinca } = formValue;
     const fincaValue = {
       ...restoFinca,
+      fec_inicio: restoFinca.fec_inicio instanceof Date ? formatDateLocal(restoFinca.fec_inicio) : restoFinca.fec_inicio,
+      fec_actualizacion: restoFinca.fec_actualizacion instanceof Date ? formatDateLocal(restoFinca.fec_actualizacion) : restoFinca.fec_actualizacion,
       cod_municipio: cod_municipio ?? null,
       cod_ciudad: cod_ciudad ?? null,
     };

@@ -209,7 +209,7 @@
         <!-- Código de Finca -->
         <div class="col-span-1">
           <label for="ide_finca" class="block font-bold mb-2">
-            Siglas de Finca
+            Identificador de la finca
           </label>
           <input
             type="text"
@@ -225,7 +225,7 @@
           @if (isFieldInvalid('ide_finca')) {
             <small class="text-red-600">Solo letras y números, hasta 10 caracteres.</small>
           } @else {
-            <small class="text-muted-color">Letras y números, hasta 10 caracteres.</small>
+            <small class="text-muted-color">Letras y números, hasta 10 caracteres. Se usa para generar el correo del administrador.</small>
           }
         </div>
 
@@ -738,6 +738,22 @@
                     <small class="text-red-600">{{ getFieldError('estatus_finca') }}</small>
                   }
                 </div>
+
+        @if (isEditMode && fincaForm.get('abr_finca')?.value) {
+          <div class="col-span-1">
+            <label for="abr_finca" class="block font-bold mb-2">
+              Siglas del código de animales
+            </label>
+            <input
+              type="text"
+              pInputText
+              id="abr_finca"
+              formControlName="abr_finca"
+              class="w-full"
+              readonly
+            />
+          </div>
+        }
 
         <!-- Imagen -->
         <div class="col-span-2">
