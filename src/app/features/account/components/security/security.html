@@ -86,6 +86,8 @@
             <span>La nueva contraseña es requerida</span>
             } @if (f['newPassword'].errors?.['minlength']) {
             <span>La contraseña debe tener al menos 8 caracteres</span>
+            } @if (f['newPassword'].errors?.['pattern']) {
+            <span>Debe incluir mayúscula, minúscula, número y carácter especial (@$!%*?&)</span>
             }
           </div>
           }

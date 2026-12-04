@@ -32,4 +32,22 @@ describe('Security', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('debe rechazar una nueva contraseña sin complejidad y aceptar una robusta', () => {
+    component.passwordForm.patchValue({
+      currentPassword: '123',
+      newPassword: 'password123',
+      confirmPassword: 'password123'
+    });
+    expect(component.f['newPassword'].hasError('pattern')).toBeTrue();
+    expect(component.passwordForm.invalid).toBeTrue();
+
+    component.passwordForm.patchValue({
+      currentPassword: '123',
+      newPassword: 'Password1!',
+      confirmPassword: 'Password1!'
+    });
+    expect(component.f['newPassword'].valid).toBeTrue();
+    expect(component.passwordForm.valid).toBeTrue();
+  });
 });
