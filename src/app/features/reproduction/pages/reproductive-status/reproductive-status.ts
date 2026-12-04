@@ -1,6 +1,8 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal, computed } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { finalize } from 'rxjs/operators';
+import { Subject } from 'rxjs';
+import { debounceTime, distinctUntilChanged, finalize } from 'rxjs/operators';
 import { FormsModule } from '@angular/forms';
 
 import { TableModule } from 'primeng/table';
@@ -23,6 +25,7 @@ import { LucideAngularModule, RefreshCw, History, Check, Filter, Search, Chevron
 import { AnimalStatusService } from '@core/services/animal-status.service';
 import { AppError } from '@core/errors/app-errors';
 import { FarmContextService } from '@core/services/farm-context.service';
+import { PermissionsService } from '@core/services/permissions.service';
 import { bulkStatusMessage, statusesForAnimals } from '@core/utils/status-utils';
 
 @Component({
@@ -53,8 +56,13 @@ import { bulkStatusMessage, statusesForAnimals } from '@core/utils/status-utils'
 export class EstadosReproductivosComponent implements OnInit {
   private animalStatusService = inject(AnimalStatusService);
   private farmContext = inject(FarmContextService);
+  private permissions = inject(PermissionsService);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
+  private destroyRef = inject(DestroyRef);
+  private search$ = new Subject<string>();
+
+  readonly canCreate = computed(() => this.permissions.canCreate('Reproduccion/estados-reproductivos'));
 
   // Lucide icons
   readonly refreshIcon = RefreshCw;
@@ -68,6 +76,10 @@ export class EstadosReproductivosComponent implements OnInit {
 
   // Data
   animales = signal<any[]>([]);
+  totalRecords = signal(0);
+  perPage = 25;
+  currentPage = 1;
+  private tableInitialized = false;
   reproductiveStatuses = signal<any[]>([]);
   fincas = signal<any[]>([]);
   loading = signal(false);
@@ -151,6 +163,12 @@ export class EstadosReproductivosComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.search$
+      .pipe(debounceTime(350), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.currentPage = 1;
+        this.loadAnimals();
+      });
     this.loadFarms();
     this.loadReproductiveStatuses();
   }
@@ -168,6 +186,7 @@ export class EstadosReproductivosComponent implements OnInit {
           const active = this.farmContext.getSelectedFarm();
           const farm = this.fincas().find(x => x.cod_finca === active) ?? this.fincas()[0];
           this.selectedFarm.set(farm.cod_finca);
+          this.currentPage = 1;
           this.loadAnimals();
         }
       },
@@ -196,19 +215,54 @@ export class EstadosReproductivosComponent implements OnInit {
     });
   }
 
+  onFilterChange(): void {
+    this.currentPage = 1;
+    this.loadAnimals();
+  }
+
+  onSearchChange(term: string): void {
+    this.searchTerm.set(term);
+    this.search$.next(term.trim());
+  }
+
+  onTableLazyLoad(event: any): void {
+    const rows = event?.rows || this.perPage;
+    this.currentPage = event?.first ? Math.floor(event.first / rows) + 1 : 1;
+    this.perPage = rows;
+    if (!this.tableInitialized) {
+      this.tableInitialized = true;
+      if (!this.selectedFarm()) return;
+    }
+    this.loadAnimals();
+  }
+
   loadAnimals(): void {
     this.loading.set(true);
-    const filters: any = {};
+    const filters: any = {
+      page: this.currentPage,
+      per_page: this.perPage
+    };
     if (this.selectedFarm()) {
       filters.cod_finca = this.selectedFarm();
     }
     if (this.selectedGender()) {
       filters.sexo = this.selectedGender();
     }
+    if (this.searchTerm().trim()) {
+      filters.search = this.searchTerm().trim();
+    }
+    if (this.selectedStatusFilter()) {
+      filters.tipo_estado = 'ESTATUS_REPRODUCTIVO';
+      filters.estado = this.selectedStatusFilter();
+    }
 
     this.animalStatusService.getAnimalWithStatus(filters).subscribe({
       next: (response) => {
-        this.animales.set(response.data);
+        const page = response.data;
+        const rows = Array.isArray(page) ? page : (page?.data ?? []);
+        const total = Array.isArray(page) ? page.length : (page?.total ?? rows.length);
+        this.animales.set(rows);
+        this.totalRecords.set(total);
         this.selectedAnimals.set([]);
         this.loading.set(false);
       },
@@ -427,5 +481,7 @@ export class EstadosReproductivosComponent implements OnInit {
 
   setStatusFilter(estado: string | null): void {
     this.selectedStatusFilter.set(estado === this.selectedStatusFilter() ? null : estado);
+    this.currentPage = 1;
+    this.loadAnimals();
   }
 }

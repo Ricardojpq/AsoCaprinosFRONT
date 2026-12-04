@@ -1,9 +1,10 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs/operators';
 import { FormsModule } from '@angular/forms';
 import { ReproductionService } from '../../services/reproduction.service';
 import { FarmContextService } from '@core/services/farm-context.service';
+import { PermissionsService } from '@core/services/permissions.service';
 import { AppError } from '@core/errors/app-errors';
 import { formatDateLocal } from '@core/utils/date-utils';
 import { ControlLactancia, LactanciaEstadisticas } from '../../models';
@@ -58,6 +59,9 @@ export class Lactation implements OnInit {
   readonly checkIcon = Check;
 
   private farmContext = inject(FarmContextService);
+  private permissions = inject(PermissionsService);
+
+  readonly canCreate = computed(() => this.permissions.canCreate('Reproduccion/lactancia'));
 
   controls = signal<ControlLactancia[]>([]);
   statistics = signal<LactanciaEstadisticas | null>(null);

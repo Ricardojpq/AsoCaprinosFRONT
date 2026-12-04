@@ -42,13 +42,15 @@
       </div>
     </ng-template>
     <ng-template #end>
-      <p-button
-        styleClass="btn btn-primary btn-sm"
-        label="Nuevo Parto"
-        (onClick)="openCreateDialog()"
-        [disabled]="!selectedFarm">
-        <lucide-icon [img]="plusIcon" size="16"></lucide-icon>
-      </p-button>
+      @if (canCreate()) {
+        <p-button
+          styleClass="btn btn-primary btn-sm"
+          label="Nuevo Parto"
+          (onClick)="openCreateDialog()"
+          [disabled]="!selectedFarm">
+          <lucide-icon [img]="plusIcon" size="16"></lucide-icon>
+        </p-button>
+      }
     </ng-template>
   </p-toolbar>
 
@@ -665,13 +667,15 @@
                   <p-tag [value]="getBirthTypeLabel(detalle.tipo_parto)" severity="info" />
                   <p-tag [value]="detalle.estado_madre_post_parto || 'N/A'" [severity]="getMotherStatusSeverity(detalle.estado_madre_post_parto)" />
                 </div>
-                <p-button 
-                  [rounded]="true" 
-                  [text]="true"
-                  pTooltip="Editar Detalle"
-                  (onClick)="openEditDetalleDialog(detalle)">
-                  <lucide-icon [img]="pencilIcon" size="16"></lucide-icon>
-                </p-button>
+                @if (canEdit()) {
+                  <p-button 
+                    [rounded]="true" 
+                    [text]="true"
+                    pTooltip="Editar Detalle"
+                    (onClick)="openEditDetalleDialog(detalle)">
+                    <lucide-icon [img]="pencilIcon" size="16"></lucide-icon>
+                  </p-button>
+                }
               </div>
               
               <!-- Resumen de crías -->
@@ -711,13 +715,15 @@
                       </td>
                       <td>{{ cria.observaciones || '-' }}</td>
                       <td>
-                        <p-button 
-                          [rounded]="true" 
-                          [text]="true"
-                          pTooltip="Editar Cría"
-                          (onClick)="openEditCriaDialog(cria)">
-                          <lucide-icon [img]="pencilIcon" size="16"></lucide-icon>
-                        </p-button>
+                        @if (canEdit()) {
+                          <p-button 
+                            [rounded]="true" 
+                            [text]="true"
+                            pTooltip="Editar Cría"
+                            (onClick)="openEditCriaDialog(cria)">
+                            <lucide-icon [img]="pencilIcon" size="16"></lucide-icon>
+                          </p-button>
+                        }
                       </td>
                     </tr>
                   </ng-template>

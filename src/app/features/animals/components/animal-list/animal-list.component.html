@@ -135,28 +135,32 @@
               <lucide-icon [img]="pedigreeIcon" [size]="18"></lucide-icon>
             </button>
           }
-          <button
-            pButton
-            [rounded]="true"
-            [text]="true"
-            severity="warn"
-            pTooltip="Editar Animal"
-            tooltipPosition="top"
-            (click)="editAnimal(row.animal)"
-            class="p-button-icon-only btn-action btn-action-edit">
-            <lucide-icon [img]="pencilIcon" [size]="18"></lucide-icon>
-          </button>
-          <button
-            pButton
-            [rounded]="true"
-            [text]="true"
-            severity="danger"
-            pTooltip="Eliminar Animal"
-            tooltipPosition="top"
-            (click)="deleteAnimal(row.animal)"
-            class="p-button-icon-only btn-action btn-action-delete">
-            <lucide-icon [img]="trashIcon" [size]="18"></lucide-icon>
-          </button>
+          @if (canEdit()) {
+            <button
+              pButton
+              [rounded]="true"
+              [text]="true"
+              severity="warn"
+              pTooltip="Editar Animal"
+              tooltipPosition="top"
+              (click)="editAnimal(row.animal)"
+              class="p-button-icon-only btn-action btn-action-edit">
+              <lucide-icon [img]="pencilIcon" [size]="18"></lucide-icon>
+            </button>
+          }
+          @if (canDelete()) {
+            <button
+              pButton
+              [rounded]="true"
+              [text]="true"
+              severity="danger"
+              pTooltip="Eliminar Animal"
+              tooltipPosition="top"
+              (click)="deleteAnimal(row.animal)"
+              class="p-button-icon-only btn-action btn-action-delete">
+              <lucide-icon [img]="trashIcon" [size]="18"></lucide-icon>
+            </button>
+          }
         </div>
       </td>
     </tr>

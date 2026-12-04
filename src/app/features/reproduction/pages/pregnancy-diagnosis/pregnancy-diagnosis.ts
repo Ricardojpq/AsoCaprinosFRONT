@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { FarmContextService } from '@core/services/farm-context.service';
+import { PermissionsService } from '@core/services/permissions.service';
 import { AppError } from '@core/errors/app-errors';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { TableModule } from 'primeng/table';
@@ -82,6 +83,9 @@ export class DiagnosticoPrenezComponent implements OnInit {
   readonly inboxIcon = Inbox;
 
   private farmContext = inject(FarmContextService);
+  private permissions = inject(PermissionsService);
+
+  readonly canCreate = computed(() => this.permissions.canCreate('Reproduccion/diagnostico-prenez'));
 
   // Signals
   diasEsperaDiagnostico = signal<number>(45);

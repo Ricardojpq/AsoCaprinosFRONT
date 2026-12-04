@@ -5,6 +5,7 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MatingSeason } from './mating-season';
 import { ReproductionService } from '../../services/reproduction.service';
 import { FarmContextService } from '@core/services/farm-context.service';
+import { PermissionsService } from '@core/services/permissions.service';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { signal } from '@angular/core';
 import { NEVER, of, Subject, throwError } from 'rxjs';
@@ -14,14 +15,21 @@ describe('MatingSeason', () => {
   let component: MatingSeason;
   let fixture: ComponentFixture<MatingSeason>;
   let reproductionService: jasmine.SpyObj<ReproductionService>;
+  let permissionsMock: { canCreate: jasmine.Spy };
 
   beforeEach(async () => {
     reproductionService = jasmine.createSpyObj('ReproductionService', [
       'getBreedingSeasons', 'getActiveMatingSeasons', 'createBreedingSeasons', 'updateBreedingSeason',
       'getMatingSeason', 'cancelMatingSeason', 'endMatingSeason', 'getCorrales'
     ]);
-    reproductionService.getBreedingSeasons.and.returnValue(of({ data: { data: [], total: 0 } } as any));
+    reproductionService.getBreedingSeasons.and.returnValue(of({
+      data: { data: [{ id: 1, cod_finca: 1, estado: 'ACTIVA', fecha_inicio: '2026-01-01', hembras: [] }], total: 1 }
+    } as any));
     reproductionService.getActiveMatingSeasons.and.returnValue(of({ data: [] } as any));
+
+    permissionsMock = {
+      canCreate: jasmine.createSpy('canCreate').and.returnValue(true)
+    };
 
     const farmContextService = {
       getSelectedFarm: jasmine.createSpy('getSelectedFarm').and.returnValue(1),
@@ -35,6 +43,7 @@ describe('MatingSeason', () => {
         provideHttpClientTesting(),
         { provide: ReproductionService, useValue: reproductionService },
         { provide: FarmContextService, useValue: farmContextService },
+        { provide: PermissionsService, useValue: permissionsMock },
         MessageService,
         ConfirmationService
       ]
@@ -119,5 +128,25 @@ describe('MatingSeason', () => {
     const hembras = ['PREÑADA', 'VACIA', 'EN_MONTA', 'ABORTO'].map(estado_reproduccion => ({ estado_reproduccion }));
     component.selectedSeason.set({ hembras } as any);
     expect(component.getSummaryResults()).toEqual({ prenadas: 1, vacias: 1, enMonta: 1, abortos: 1, total: 4 });
+  });
+
+  it('should hide season mutation buttons when user lacks create permission', () => {
+    const htmlWithPerm = fixture.nativeElement as HTMLElement;
+    expect(htmlWithPerm.querySelector('p-button[label="Nueva Temporada"]')).not.toBeNull();
+    expect(htmlWithPerm.querySelector('p-button[ptooltip="Agregar Hembras"]')).not.toBeNull();
+    expect(htmlWithPerm.querySelector('p-button[ptooltip="Finalizar"]')).not.toBeNull();
+    expect(htmlWithPerm.querySelector('p-button[ptooltip="Cancelar"]')).not.toBeNull();
+    expect(htmlWithPerm.querySelector('p-button[ptooltip="Ver Detalles"]')).not.toBeNull();
+
+    permissionsMock.canCreate.and.returnValue(false);
+    const noPermFixture = TestBed.createComponent(MatingSeason);
+    noPermFixture.detectChanges();
+    const htmlWithoutPerm = noPermFixture.nativeElement as HTMLElement;
+
+    expect(htmlWithoutPerm.querySelector('p-button[label="Nueva Temporada"]')).toBeNull();
+    expect(htmlWithoutPerm.querySelector('p-button[ptooltip="Agregar Hembras"]')).toBeNull();
+    expect(htmlWithoutPerm.querySelector('p-button[ptooltip="Finalizar"]')).toBeNull();
+    expect(htmlWithoutPerm.querySelector('p-button[ptooltip="Cancelar"]')).toBeNull();
+    expect(htmlWithoutPerm.querySelector('p-button[ptooltip="Ver Detalles"]')).not.toBeNull();
   });
 });

@@ -19,10 +19,15 @@
 
   <p-table
     [value]="crias()"
+    [lazy]="true"
     [loading]="loading()"
     [paginator]="true"
-    [rows]="10"
-    [rowsPerPageOptions]="[5, 10, 20]"
+    [rows]="perPage"
+    [rowsPerPageOptions]="[10, 25, 50, 100]"
+    [totalRecords]="totalRecords()"
+    (onLazyLoad)="onTableLazyLoad($event)"
+    currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} crías"
+    [showCurrentPageReport]="true"
     styleClass="p-datatable-sm">
     <ng-template pTemplate="header">
       <tr>
@@ -46,12 +51,14 @@
         <td>{{ cria.parto_detalle?.hembra?.nomb_animal || cria.parto_detalle?.hembra?.cod_animal || '-' }}</td>
         <td>#{{ cria.parto_detalle?.parto_id || '-' }}</td>
         <td>
-          <p-button
-            label="Tatuar"
-            size="small"
-            (onClick)="openTattooDialog(cria)">
-            <lucide-icon [img]="checkIcon" size="14" class="mr-1"></lucide-icon>
-          </p-button>
+          @if (canCreate()) {
+            <p-button
+              label="Tatuar"
+              size="small"
+              (onClick)="openTattooDialog(cria)">
+              <lucide-icon [img]="checkIcon" size="14" class="mr-1"></lucide-icon>
+            </p-button>
+          }
         </td>
       </tr>
     </ng-template>

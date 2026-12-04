@@ -1,10 +1,11 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs/operators';
 import { FormsModule } from '@angular/forms';
 import { ReproductionService } from '../../services/reproduction.service';
 import { AppError } from '@core/errors/app-errors';
 import { FarmContextService } from '@core/services/farm-context.service';
+import { PermissionsService } from '@core/services/permissions.service';
 import { bulkStatusMessage, statusesForAnimals } from '@core/utils/status-utils';
 
 import { TableModule } from 'primeng/table';
@@ -52,8 +53,11 @@ import { LucideAngularModule, RefreshCw, History, Check, Filter } from 'lucide-a
 export class AnimalStatus implements OnInit {
   private reproductionService = inject(ReproductionService);
   private farmContext = inject(FarmContextService);
+  private permissions = inject(PermissionsService);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
+
+  readonly canCreate = computed(() => this.permissions.canCreate('Reproduccion/estados-reproductivos'));
 
   // Lucide icons
   readonly refreshIcon = RefreshCw;
@@ -63,6 +67,10 @@ export class AnimalStatus implements OnInit {
 
   // Data
   animals = signal<any[]>([]);
+  totalRecords = signal(0);
+  perPage = 25;
+  currentPage = 1;
+  private tableInitialized = false;
   statusType = signal<any[]>([]);
   availableStatus = signal<any[]>([]);
   farms = signal<any[]>([]);
@@ -111,6 +119,7 @@ export class AnimalStatus implements OnInit {
           const active = this.farmContext.getSelectedFarm();
           const farm = this.farms().find(x => x.cod_finca === active) ?? this.farms()[0];
           this.selectedFarm.set(farm.cod_finca);
+          this.currentPage = 1;
           this.loadAnimals();
         }
       },
@@ -139,9 +148,28 @@ export class AnimalStatus implements OnInit {
     });
   }
 
+  onFilterChange(): void {
+    this.currentPage = 1;
+    this.loadAnimals();
+  }
+
+  onTableLazyLoad(event: any): void {
+    const rows = event?.rows || this.perPage;
+    this.currentPage = event?.first ? Math.floor(event.first / rows) + 1 : 1;
+    this.perPage = rows;
+    if (!this.tableInitialized) {
+      this.tableInitialized = true;
+      if (!this.selectedFarm()) return;
+    }
+    this.loadAnimals();
+  }
+
   loadAnimals(): void {
     this.loading.set(true);
-    const filters: any = {};
+    const filters: any = {
+      page: this.currentPage,
+      per_page: this.perPage
+    };
     if (this.selectedFarm()) {
       filters.cod_finca = this.selectedFarm();
     }
@@ -151,7 +179,11 @@ export class AnimalStatus implements OnInit {
 
     this.reproductionService.getAnimalWithStatus(filters).subscribe({
       next: (response) => {
-        this.animals.set(response.data);
+        const page = response.data;
+        const rows = Array.isArray(page) ? page : (page?.data ?? []);
+        const total = Array.isArray(page) ? page.length : (page?.total ?? rows.length);
+        this.animals.set(rows);
+        this.totalRecords.set(total);
         this.selectedAnimals.set([]);
         this.loading.set(false);
       },

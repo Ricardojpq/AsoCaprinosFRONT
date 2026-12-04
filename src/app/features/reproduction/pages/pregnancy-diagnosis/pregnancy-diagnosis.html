@@ -95,7 +95,7 @@
   </p-card>
 
   <!-- Acciones Masivas -->
-  @if (algunaSeleccionada()) {
+  @if (algunaSeleccionada() && canCreate()) {
     <p-toolbar class="mb-4">
       <ng-template #start>
         <span class="font-medium">{{ totalSeleccionadas() }} hembra(s) seleccionada(s)</span>
@@ -209,15 +209,17 @@
               </p-select>
             </td>
             <td>
-              <p-button
-                [rounded]="true"
-                [text]="true"
-                severity="success"
-                pTooltip="Registrar diagnóstico"
-                [disabled]="!hembra.diagnosticoSeleccionado || procesando()"
-                (onClick)="registerIndividualDiagnosis(hembra)">
-                <lucide-icon [img]="checkIcon" size="18"></lucide-icon>
-              </p-button>
+              @if (canCreate()) {
+                <p-button
+                  [rounded]="true"
+                  [text]="true"
+                  severity="success"
+                  pTooltip="Registrar diagnóstico"
+                  [disabled]="!hembra.diagnosticoSeleccionado || procesando()"
+                  (onClick)="registerIndividualDiagnosis(hembra)">
+                  <lucide-icon [img]="checkIcon" size="18"></lucide-icon>
+                </p-button>
+              }
             </td>
           </tr>
         </ng-template>

@@ -5,13 +5,15 @@
   <p-toolbar class="mb-6">
     <ng-template #start>
       <div class="flex gap-2 items-center">
-        <p-button
-          styleClass="btn btn-primary btn-sm"
-          label="Nueva Temporada"
-          (onClick)="openCreateDialog()"
-          [disabled]="!selectedFarm">
-          <lucide-icon [img]="plusIcon" size="16"></lucide-icon>
-        </p-button>
+        @if (canCreate()) {
+          <p-button
+            styleClass="btn btn-primary btn-sm"
+            label="Nueva Temporada"
+            (onClick)="openCreateDialog()"
+            [disabled]="!selectedFarm">
+            <lucide-icon [img]="plusIcon" size="16"></lucide-icon>
+          </p-button>
+        }
       </div>
     </ng-template>
     <ng-template #end>
@@ -98,7 +100,7 @@
             <td>{{ temporada.hembras?.length || 0 }}</td>
             <td>
               <div class="flex gap-1">
-                @if (temporada.estado === 'ACTIVA') {
+                @if (temporada.estado === 'ACTIVA' && canCreate()) {
                   <!-- Botón Agregar Hembras - Rosado -->
                   <p-button 
                     pTooltip="Agregar Hembras"

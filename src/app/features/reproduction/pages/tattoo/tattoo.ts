@@ -1,10 +1,12 @@
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs/operators';
 import { FormsModule } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { FarmContextService } from '@core/services/farm-context.service';
+import { PermissionsService } from '@core/services/permissions.service';
+import { LaravelPaginationResponse } from '@core/models/DTOs/laravel-response';
 import { AppError } from '@core/errors/app-errors';
 import { environment } from '../../../../../environments/environment';
 
@@ -53,7 +55,10 @@ export class TatuarCriasComponent implements OnInit {
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
   private farmContext = inject(FarmContextService);
+  private permissions = inject(PermissionsService);
   private destroyRef = inject(DestroyRef);
+
+  readonly canCreate = computed(() => this.permissions.canCreate('Reproduccion/partos'));
 
   private apiUrl = `${environment.apiUrl}/api/v1`;
 
@@ -62,6 +67,9 @@ export class TatuarCriasComponent implements OnInit {
   readonly sparklesIcon = Sparkles;
 
   crias = signal<CriaPendiente[]>([]);
+  totalRecords = signal(0);
+  perPage = 25;
+  currentPage = 1;
   loading = signal(false);
   readonly saving = signal(false);
   selectedCrias = signal<CriaPendiente[]>([]);
@@ -69,22 +77,43 @@ export class TatuarCriasComponent implements OnInit {
   tattooingCria = signal<CriaPendiente | null>(null);
   codAnimal = '';
 
-  ngOnInit(): void {
-    this.loadCrias();
-  }
+  ngOnInit(): void {}
 
   get selectedFarm(): number | null {
     return this.farmContext.getSelectedFarm();
   }
 
+  onTableLazyLoad(event: any): void {
+    const rows = event?.rows || this.perPage;
+    this.currentPage = event?.first ? Math.floor(event.first / rows) + 1 : 1;
+    this.perPage = rows;
+    this.loadCrias();
+  }
+
   loadCrias(): void {
     const farmId = this.selectedFarm;
-    if (!farmId) { this.crias.set([]); return; }
+    if (!farmId) {
+      this.crias.set([]);
+      this.totalRecords.set(0);
+      return;
+    }
     this.loading.set(true);
-    this.http.get<ApiResponse<CriaPendiente[]>>(`${this.apiUrl}/reproduccion/crias/pendientes-tatuar?cod_finca=${farmId}`)
+    const params = new HttpParams()
+      .set('cod_finca', farmId.toString())
+      .set('page', this.currentPage.toString())
+      .set('per_page', this.perPage.toString());
+
+    this.http.get<ApiResponse<LaravelPaginationResponse<CriaPendiente> | CriaPendiente[]>>(`${this.apiUrl}/reproduccion/crias/pendientes-tatuar`, { params })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (res) => { this.crias.set(res.data || []); this.loading.set(false); },
+        next: (res) => {
+          const page = res.data;
+          const rows = Array.isArray(page) ? page : (page?.data ?? []);
+          const total = Array.isArray(page) ? page.length : (page?.total ?? rows.length);
+          this.crias.set(rows);
+          this.totalRecords.set(total);
+          this.loading.set(false);
+        },
         error: () => this.loading.set(false),
       });
   }

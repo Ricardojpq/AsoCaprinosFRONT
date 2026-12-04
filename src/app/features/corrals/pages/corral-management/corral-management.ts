@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs/operators';
@@ -7,6 +7,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { ReproductionService } from '@features/reproduction/services/reproduction.service';
 import { FarmContextService } from '@core/services/farm-context.service';
+import { PermissionsService } from '@core/services/permissions.service';
 import { AppError } from '@core/errors/app-errors';
 import { environment } from '../../../../../environments/environment';
 
@@ -77,7 +78,9 @@ interface ApiResponse<T> {
           <h2 class="text-2xl font-bold text-color m-0">Corrales</h2>
           <p class="text-muted-color mt-1">Gestión de corrales de la finca</p>
         </div>
-        <p-button label="Nuevo Corral" icon="pi pi-plus" (onClick)="openCreateDialog()"></p-button>
+        @if (canCreate()) {
+          <p-button label="Nuevo Corral" icon="pi pi-plus" (onClick)="openCreateDialog()"></p-button>
+        }
       </div>
 
       <div class="flex items-center gap-2 mb-4">
@@ -118,7 +121,7 @@ interface ApiResponse<T> {
             </td>
             <td>
               <div class="flex gap-1">
-                @if (corral.is_active === false) {
+                @if (corral.is_active === false && canEdit()) {
                   <p-button
                     [rounded]="true"
                     [text]="true"
@@ -129,12 +132,16 @@ interface ApiResponse<T> {
                     <lucide-icon [img]="reactivateIcon" size="16"></lucide-icon>
                   </p-button>
                 }
-                <p-button [rounded]="true" [text]="true" pTooltip="Editar" (onClick)="openEditDialog(corral)">
-                  <lucide-icon [img]="pencilIcon" size="16"></lucide-icon>
-                </p-button>
-                <p-button [rounded]="true" [text]="true" severity="danger" pTooltip="Eliminar" (onClick)="confirmDelete(corral)">
-                  <lucide-icon [img]="trashIcon" size="16"></lucide-icon>
-                </p-button>
+                @if (canEdit()) {
+                  <p-button [rounded]="true" [text]="true" pTooltip="Editar" (onClick)="openEditDialog(corral)">
+                    <lucide-icon [img]="pencilIcon" size="16"></lucide-icon>
+                  </p-button>
+                }
+                @if (canDelete()) {
+                  <p-button [rounded]="true" [text]="true" severity="danger" pTooltip="Eliminar" (onClick)="confirmDelete(corral)">
+                    <lucide-icon [img]="trashIcon" size="16"></lucide-icon>
+                  </p-button>
+                }
               </div>
             </td>
           </tr>
@@ -188,7 +195,12 @@ export class CorralManagement implements OnInit {
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
   private farmContext = inject(FarmContextService);
+  private permissions = inject(PermissionsService);
   private destroyRef = inject(DestroyRef);
+
+  readonly canCreate = computed(() => this.permissions.canCreate('Corrales'));
+  readonly canEdit = computed(() => this.permissions.canEdit('Corrales'));
+  readonly canDelete = computed(() => this.permissions.canDelete('Corrales'));
 
   private apiUrl = `${environment.apiUrl}/api/v1`;
 

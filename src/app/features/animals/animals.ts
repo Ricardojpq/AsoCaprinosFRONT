@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject, ViewChild } from '@angular/core';
+import { Component, OnInit, OnDestroy, computed, inject, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Subject, takeUntil, debounceTime, distinctUntilChanged, Observable, firstValueFrom } from 'rxjs';
 import { MessageService, ConfirmationService, LazyLoadEvent } from 'primeng/api';
@@ -22,6 +22,7 @@ import { PedigreeDrawerComponent } from './components/pedigree-drawer/pedigree-d
 import { AnimalDto, AnimalCreateDto, AnimalUpdateDto } from './models';
 import { CatalogOptions } from './models/interfaces';
 import { AnimalsService } from './services/animals-service';
+import { PermissionsService } from '@core/services/permissions.service';
 import { AppError } from '@core/errors/app-errors';
 import { validateParentCandidate } from './utils/parent-validation';
 import { ParentRole } from './utils/parent-roles';
@@ -57,7 +58,11 @@ export class Animals implements OnInit, OnDestroy, CanComponentDeactivate {
 
   // Inyección de dependencias
   readonly state = inject(AnimalsState);
+  private permissions = inject(PermissionsService);
   private animalsService = inject(AnimalsService);
+
+  readonly canCreate = computed(() => this.permissions.canCreate('Animals'));
+  readonly canEdit = computed(() => this.permissions.canEdit('Animals'));
   private catalogsService = inject(CatalogsService);
   private http = inject(HttpClient);
   private messageService = inject(MessageService);

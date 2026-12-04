@@ -54,6 +54,8 @@ export class AnimalListComponent {
 
   private readonly permissions = inject(PermissionsService);
   readonly canViewPedigree = computed(() => this.permissions.canView('Animals/Pedigree'));
+  readonly canEdit = computed(() => this.permissions.canEdit('Animals'));
+  readonly canDelete = computed(() => this.permissions.canDelete('Animals'));
 
   // Inputs
   readonly animals = input.required<AnimalDto[]>();

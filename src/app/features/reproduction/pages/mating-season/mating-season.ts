@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { of, Subject } from 'rxjs';
 import { catchError, finalize, switchMap } from 'rxjs/operators';
 import { FarmContextService } from '@core/services/farm-context.service';
+import { PermissionsService } from '@core/services/permissions.service';
 import { SyncService } from '@core/services/sync.service';
 import { AppError, ConflictError } from '@core/errors/app-errors';
 import { CommonModule } from '@angular/common';
@@ -69,8 +70,11 @@ export class MatingSeason implements OnInit {
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
   private farmContext = inject(FarmContextService);
+  private permissions = inject(PermissionsService);
   private sync = inject(SyncService);
   private destroyRef = inject(DestroyRef);
+
+  readonly canCreate = computed(() => this.permissions.canCreate('Reproduccion/temporadas-monta'));
 
   // Race-condition guards: switchMap cancela requests obsoletos cuando
   // el usuario dispara una segunda acción antes de que termine la primera.

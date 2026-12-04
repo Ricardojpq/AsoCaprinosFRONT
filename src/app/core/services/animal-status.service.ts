@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { LaravelPaginationResponse } from '../models/DTOs/laravel-response';
 
 export interface ApiResponse<T> {
   success: boolean;
@@ -84,13 +85,26 @@ export class AnimalStatusService {
   }
 
   /**
-   * Obtener animales con sus estados actuales
+   * Obtener animales con sus estados actuales (paginado)
    */
-  getAnimalWithStatus(filters?: { cod_finca?: number; sexo?: string }): Observable<ApiResponse<any[]>> {
+  getAnimalWithStatus(filters?: {
+    cod_finca?: number;
+    sexo?: string;
+    page?: number;
+    per_page?: number;
+    search?: string;
+    tipo_estado?: string;
+    estado?: string;
+  }): Observable<ApiResponse<LaravelPaginationResponse<any>>> {
     let params = new HttpParams();
     if (filters?.cod_finca) params = params.set('cod_finca', filters.cod_finca.toString());
     if (filters?.sexo) params = params.set('sexo', filters.sexo);
-    return this.http.get<ApiResponse<any[]>>(`${this.apiUrl}/reproduccion/estados-animal/animales`, { params });
+    if (filters?.page) params = params.set('page', filters.page.toString());
+    if (filters?.per_page) params = params.set('per_page', filters.per_page.toString());
+    if (filters?.search) params = params.set('search', filters.search);
+    if (filters?.tipo_estado) params = params.set('tipo_estado', filters.tipo_estado);
+    if (filters?.estado) params = params.set('estado', filters.estado);
+    return this.http.get<ApiResponse<LaravelPaginationResponse<any>>>(`${this.apiUrl}/reproduccion/estados-animal/animales`, { params });
   }
 
   /**

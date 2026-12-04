@@ -101,7 +101,7 @@
             <td>{{ control.peso_destete ? (control.peso_destete + ' kg') : '-' }}</td>
             <td>
               <div class="flex gap-2">
-                @if (control.estado === 'CALOSTRO') {
+                @if (control.estado === 'CALOSTRO' && canCreate()) {
                   <p-button 
                     pTooltip="Pasar a Lactancia"
                     [rounded]="true" 
@@ -111,7 +111,7 @@
                     <lucide-icon [img]="arrowRightIcon" size="16"></lucide-icon>
                   </p-button>
                 }
-                @if (control.estado === 'LACTANDO') {
+                @if (control.estado === 'LACTANDO' && canCreate()) {
                   <p-button 
                     pTooltip="Registrar Destete"
                     [rounded]="true" 

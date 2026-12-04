@@ -5,6 +5,7 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Partos } from './parturitions';
 import { ReproductionService } from '../../services/reproduction.service';
 import { FarmContextService } from '@core/services/farm-context.service';
+import { PermissionsService } from '@core/services/permissions.service';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { signal } from '@angular/core';
 import { of, NEVER } from 'rxjs';
@@ -14,13 +15,29 @@ describe('Partos', () => {
   let component: Partos;
   let fixture: ComponentFixture<Partos>;
   let reproductionService: jasmine.SpyObj<ReproductionService>;
+  let permissionsMock: { canCreate: jasmine.Spy; canEdit: jasmine.Spy };
 
   beforeEach(async () => {
     reproductionService = jasmine.createSpyObj('ReproductionService', [
       'getBirths', 'getPregnantFemales', 'createBirth', 'updateBirth', 'deleteBirth'
     ]);
-    reproductionService.getBirths.and.returnValue(of({ data: { data: [], total: 0 } } as any));
+    reproductionService.getBirths.and.returnValue(of({
+      data: {
+        data: [{
+          id: 1,
+          fecha: '2026-01-10',
+          cod_finca: 1,
+          detalles: [{ id: 11, hembra: { cod_animal: 'H1' }, crias: [{ id: 21, sexo: 'H' }] }]
+        }],
+        total: 1
+      }
+    } as any));
     reproductionService.getPregnantFemales.and.returnValue(of({ data: [] } as any));
+
+    permissionsMock = {
+      canCreate: jasmine.createSpy('canCreate').and.returnValue(true),
+      canEdit: jasmine.createSpy('canEdit').and.returnValue(true)
+    };
 
     const farmContextService = {
       getSelectedFarm: jasmine.createSpy('getSelectedFarm').and.returnValue(1),
@@ -34,6 +51,7 @@ describe('Partos', () => {
         provideHttpClientTesting(),
         { provide: ReproductionService, useValue: reproductionService },
         { provide: FarmContextService, useValue: farmContextService },
+        { provide: PermissionsService, useValue: permissionsMock },
         MessageService,
         ConfirmationService
       ]
@@ -79,5 +97,21 @@ describe('Partos', () => {
     component.updateBirthLocal();
     component.updateBirthLocal();
     expect(reproductionService.updateBirth).toHaveBeenCalledTimes(1);
+  });
+
+  it('should hide create and edit buttons according to Reproduccion/partos permissions', () => {
+    const htmlWithPerm = fixture.nativeElement as HTMLElement;
+    expect(htmlWithPerm.querySelector('p-button[label="Nuevo Parto"]')).not.toBeNull();
+    expect(htmlWithPerm.querySelector('p-button[ptooltip="Ver Detalles"]')).not.toBeNull();
+
+    permissionsMock.canCreate.and.returnValue(false);
+    permissionsMock.canEdit.and.returnValue(false);
+    const noPermFixture = TestBed.createComponent(Partos);
+    noPermFixture.detectChanges();
+    const htmlWithoutPerm = noPermFixture.nativeElement as HTMLElement;
+
+    expect(htmlWithoutPerm.querySelector('p-button[label="Nuevo Parto"]')).toBeNull();
+    expect(htmlWithoutPerm.querySelector('p-button[ptooltip="Ver Detalles"]')).not.toBeNull();
+    expect(noPermFixture.componentInstance.canEdit()).toBeFalse();
   });
 });

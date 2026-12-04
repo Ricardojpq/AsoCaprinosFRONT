@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { FarmContextService } from '@core/services/farm-context.service';
+import { PermissionsService } from '@core/services/permissions.service';
 import { CorralManagement } from './corral-management';
 import { translocoTesting } from '../../../../../testing/transloco-testing';
 
@@ -10,14 +11,26 @@ describe('CorralManagement', () => {
   let component: CorralManagement;
   let fixture: ComponentFixture<CorralManagement>;
   let httpMock: HttpTestingController;
+  let permissionsMock: {
+    canCreate: jasmine.Spy;
+    canEdit: jasmine.Spy;
+    canDelete: jasmine.Spy;
+  };
 
   beforeEach(async () => {
+    permissionsMock = {
+      canCreate: jasmine.createSpy('canCreate').and.returnValue(true),
+      canEdit: jasmine.createSpy('canEdit').and.returnValue(true),
+      canDelete: jasmine.createSpy('canDelete').and.returnValue(true)
+    };
+
     await TestBed.configureTestingModule({
       imports: [CorralManagement, NoopAnimationsModule, translocoTesting()],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: FarmContextService, useValue: { getSelectedFarm: () => 2 } }
+        { provide: FarmContextService, useValue: { getSelectedFarm: () => 2 } },
+        { provide: PermissionsService, useValue: permissionsMock }
       ]
     }).compileComponents();
 
@@ -26,6 +39,7 @@ describe('CorralManagement', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
     httpMock.expectOne(r => r.url.endsWith('/corrales/finca/2')).flush({ data: [{ id: 1, nombre: 'A', capacidad: 5, is_active: true }] });
+    fixture.detectChanges();
   });
 
   afterEach(() => httpMock.verify());
@@ -52,5 +66,28 @@ describe('CorralManagement', () => {
     expect(req.request.body).toEqual({ is_active: true });
     req.flush({ data: {} });
     httpMock.expectOne(r => r.urlWithParams.includes('incluir_inactivos=1')).flush({ data: { data: [], current_page: 1, last_page: 1 } });
+  });
+
+  it('should hide create, edit, reactivate and delete buttons without permissions', () => {
+    const htmlWithPerm = fixture.nativeElement as HTMLElement;
+    expect(htmlWithPerm.querySelector('p-button[label="Nuevo Corral"]')).not.toBeNull();
+    expect(htmlWithPerm.querySelector('p-button[pTooltip="Editar"]')).not.toBeNull();
+    expect(htmlWithPerm.querySelector('p-button[pTooltip="Eliminar"]')).not.toBeNull();
+
+    permissionsMock.canCreate.and.returnValue(false);
+    permissionsMock.canEdit.and.returnValue(false);
+    permissionsMock.canDelete.and.returnValue(false);
+    const noPermFixture = TestBed.createComponent(CorralManagement);
+    noPermFixture.detectChanges();
+    httpMock.expectOne(r => r.url.endsWith('/corrales/finca/2')).flush({
+      data: [{ id: 2, nombre: 'B', capacidad: 3, is_active: false }]
+    });
+    noPermFixture.detectChanges();
+
+    const htmlWithoutPerm = noPermFixture.nativeElement as HTMLElement;
+    expect(htmlWithoutPerm.querySelector('p-button[label="Nuevo Corral"]')).toBeNull();
+    expect(htmlWithoutPerm.querySelector('p-button[pTooltip="Editar"]')).toBeNull();
+    expect(htmlWithoutPerm.querySelector('p-button[pTooltip="Eliminar"]')).toBeNull();
+    expect(htmlWithoutPerm.querySelector('p-button[severity="success"]')).toBeNull();
   });
 });

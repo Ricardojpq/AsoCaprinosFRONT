@@ -5,7 +5,9 @@
   <!-- Toolbar -->
   <p-toolbar class="mb-6">
     <ng-template #start>
-      <app-animal-toolbar (onNew)="onNewAnimal()" />
+      @if (canCreate()) {
+        <app-animal-toolbar (onNew)="onNewAnimal()" />
+      }
     </ng-template>
     <ng-template #end>
       <app-animal-search
@@ -49,7 +51,7 @@
   <app-animal-detail-dialog
     [(visible)]="showDetailDialog"
     [animalRef]="detailAnimal"
-    [allowEdit]="true"
+    [allowEdit]="canEdit()"
     (edit)="onEditFromDetail()"
   />
 

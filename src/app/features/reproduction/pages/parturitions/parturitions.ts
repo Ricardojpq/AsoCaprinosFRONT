@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FarmContextService } from '@core/services/farm-context.service';
+import { PermissionsService } from '@core/services/permissions.service';
 import { AppError } from '@core/errors/app-errors';
 import { formatDateLocal, parseDateLocal } from '@core/utils/date-utils';
 import { CommonModule } from '@angular/common';
@@ -61,6 +62,10 @@ export class Partos implements OnInit {
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
   private farmContext = inject(FarmContextService);
+  private permissions = inject(PermissionsService);
+
+  readonly canCreate = computed(() => this.permissions.canCreate('Reproduccion/partos'));
+  readonly canEdit = computed(() => this.permissions.canEdit('Reproduccion/partos'));
 
   // Lucide icons
   readonly plusIcon = Plus;

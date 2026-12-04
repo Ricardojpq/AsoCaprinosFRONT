@@ -13,7 +13,7 @@
             optionLabel="nomb_finca"
             optionValue="cod_finca"
             placeholder="Seleccione una finca"
-            (onChange)="loadAnimals()"
+            (onChange)="onFilterChange()"
             class="w-48">
           </p-select>
         </div>
@@ -25,39 +25,40 @@
             optionLabel="label"
             optionValue="value"
             placeholder="Todos"
-            (onChange)="loadAnimals()"
+            (onChange)="onFilterChange()"
             class="w-32">
           </p-select>
         </div>
       </div>
     </ng-template>
     <ng-template #end>
-      <p-button
-        styleClass="btn btn-primary btn-sm"
-        label="Cambiar Estado"
-        (onClick)="openChangeStatusDialog()"
-        [disabled]="selectedAnimals().length === 0">
-        <lucide-icon [img]="refreshIcon" size="16"></lucide-icon>
-      </p-button>
+      @if (canCreate()) {
+        <p-button
+          styleClass="btn btn-primary btn-sm"
+          label="Cambiar Estado"
+          (onClick)="openChangeStatusDialog()"
+          [disabled]="selectedAnimals().length === 0">
+          <lucide-icon [img]="refreshIcon" size="16"></lucide-icon>
+        </p-button>
+      }
     </ng-template>
   </p-toolbar>
 
-  @if (loading()) {
-    <div class="flex justify-center p-8">
-      <p-progressSpinner></p-progressSpinner>
-    </div>
-  } @else {
-    <p-table 
-      [value]="animals()" 
-      [paginator]="true" 
-      [rows]="10"
-      [rowsPerPageOptions]="[10, 25, 50]"
-      [(selection)]="selectedAnimals"
-      [rowHover]="true"
-      dataKey="id"
-      currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} animales"
-      [showCurrentPageReport]="true"
-      styleClass="p-datatable-striped">
+  <p-table 
+    [value]="animals()" 
+    [paginator]="true" 
+    [rows]="perPage"
+    [rowsPerPageOptions]="[10, 25, 50, 100]"
+    [totalRecords]="totalRecords()"
+    [lazy]="true"
+    [loading]="loading()"
+    (onLazyLoad)="onTableLazyLoad($event)"
+    [(selection)]="selectedAnimals"
+    [rowHover]="true"
+    dataKey="id"
+    currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} animales"
+    [showCurrentPageReport]="true"
+    styleClass="p-datatable-striped">
       <ng-template pTemplate="caption">
         <div class="flex items-center justify-between">
           <h5 class="m-0">Gestión de Estados de Animales</h5>
@@ -112,14 +113,16 @@
           }
           <td>
             <div class="flex gap-1">
-              <p-button 
-                pTooltip="Cambiar Estado"
-                [rounded]="true" 
-                [outlined]="true"
-                styleClass="p-button-sm"
-                (onClick)="openChangeStatusDialog(animal)">
-                <lucide-icon [img]="refreshIcon" size="16"></lucide-icon>
-              </p-button>
+              @if (canCreate()) {
+                <p-button 
+                  pTooltip="Cambiar Estado"
+                  [rounded]="true" 
+                  [outlined]="true"
+                  styleClass="p-button-sm"
+                  (onClick)="openChangeStatusDialog(animal)">
+                  <lucide-icon [img]="refreshIcon" size="16"></lucide-icon>
+                </p-button>
+              }
               <p-button 
                 pTooltip="Ver Historial"
                 [rounded]="true" 
@@ -141,7 +144,6 @@
         </tr>
       </ng-template>
     </p-table>
-  }
 </div>
 
 <!-- Dialog Cambiar Estado -->
