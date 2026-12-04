@@ -27,6 +27,7 @@ import { AnimalStatusService } from '@core/services/animal-status.service';
 import { AppError } from '@core/errors/app-errors';
 import { FarmContextService } from '@core/services/farm-context.service';
 import { PermissionsService } from '@core/services/permissions.service';
+import { AuthService } from '@features/auth/services/auth.service';
 import { bulkStatusMessage, statusesForAnimals } from '@core/utils/status-utils';
 
 @Component({
@@ -59,6 +60,7 @@ export class EstadosComponent implements OnInit {
   private animalStatusService = inject(AnimalStatusService);
   private farmContext = inject(FarmContextService);
   private permissions = inject(PermissionsService);
+  private authService = inject(AuthService);
   private messageService = inject(MessageService);
   private destroyRef = inject(DestroyRef);
   private search$ = new Subject<string>();
@@ -125,7 +127,32 @@ export class EstadosComponent implements OnInit {
     this.loadTypeStatus();
   }
 
+  private applyUserFarmsFallback(): boolean {
+    const userFincas = this.authService.user()?.fincas ?? [];
+    if (userFincas.length > 0) {
+      this.fincas.set(userFincas);
+      const active = this.farmContext.getSelectedFarm();
+      const farm = userFincas.find((x: any) => x.cod_finca === active) ?? userFincas[0];
+      this.selectedFarm.set(farm.cod_finca);
+      this.currentPage = 1;
+      this.loadAnimals();
+      return true;
+    }
+    const active = this.farmContext.getSelectedFarm();
+    if (active) {
+      this.selectedFarm.set(active);
+      this.currentPage = 1;
+      this.loadAnimals();
+      return true;
+    }
+    return false;
+  }
+
   loadFarms(): void {
+    if (this.permissions.canConsult?.('Farms') === false && this.applyUserFarmsFallback()) {
+      return;
+    }
+
     this.animalStatusService.getFarms().subscribe({
       next: (response) => {
         const data = response.data;
@@ -143,6 +170,9 @@ export class EstadosComponent implements OnInit {
         }
       },
       error: () => {
+        if (this.applyUserFarmsFallback()) {
+          return;
+        }
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
