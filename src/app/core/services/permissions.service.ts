@@ -53,15 +53,28 @@ export class PermissionsService {
           id_modulo: pm.id_modulo,
           modulo: pm.modulo.modulo,
           vista: pm.modulo.vista,
-          puede_ver: pm.puede_ver,
-          puede_consultar: pm.puede_consultar ?? false,
-          puede_crear: pm.puede_crear,
-          puede_editar: pm.puede_editar,
-          puede_eliminar: pm.puede_eliminar
+          puede_ver: Boolean(pm.puede_ver),
+          puede_consultar: Boolean(pm.puede_consultar),
+          puede_crear: Boolean(pm.puede_crear),
+          puede_editar: Boolean(pm.puede_editar),
+          puede_eliminar: Boolean(pm.puede_eliminar)
         };
 
         for (const candidate of this.getVistaCandidates(pm.modulo.vista)) {
-          map.set(candidate, permiso);
+          const existing = map.get(candidate);
+          map.set(
+            candidate,
+            existing
+              ? {
+                  ...existing,
+                  puede_ver: existing.puede_ver || permiso.puede_ver,
+                  puede_consultar: existing.puede_consultar || permiso.puede_consultar,
+                  puede_crear: existing.puede_crear || permiso.puede_crear,
+                  puede_editar: existing.puede_editar || permiso.puede_editar,
+                  puede_eliminar: existing.puede_eliminar || permiso.puede_eliminar,
+                }
+              : permiso
+          );
         }
       }
     }
